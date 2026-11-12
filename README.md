@@ -27,36 +27,40 @@ Military_supporter/
 └─ docs/API.md          프론트·백엔드 API 약속
 ```
 
-## 처음 실행하기 (Windows PowerShell)
+## 처음 실행하기 (Windows 명령 프롬프트 cmd)
 
-준비물: Docker Desktop, Python 3.11 이상, (프론트) Node.js 20 이상
+준비물: Docker Desktop(실행 중이어야 함), **Python 3.12** (3.14 이상은 일부 라이브러리 설치 실패), (프론트) Node.js 20 이상
 
-```powershell
+```bat
 cd C:\Users\seokhui\Military_supporter
 
-# 1) 환경변수: .env가 이미 있음 (OPENAI_API_KEY 입력됨). 팀원은 .env.example을 복사해 만든다
-#    copy .env.example .env
+:: 1) 환경변수: .env가 이미 있음 (OPENAI_API_KEY 입력됨). 팀원은 .env.example을 복사해 만든다
+::    copy .env.example .env
 
-# 2) DB 켜기 (처음 한 번 db/ 폴더의 SQL이 자동 실행됨)
+:: 2) DB 켜기 (처음 한 번 db/ 폴더의 SQL이 자동 실행됨)
 docker compose up -d db
 
-# 3) 파이썬 가상환경과 라이브러리
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+:: 3) 파이썬 3.12 가상환경과 라이브러리 (프롬프트 앞에 (.venv)가 보여야 함)
+py -3.12 -m venv .venv
+.venv\Scripts\activate.bat
+python --version
 pip install -r requirements.txt
 
-# 4) 단계별 확인
-python scripts/hello_openai.py        # OpenAI 연결 (크레딧 소량 사용)
-python scripts/try_tools.py           # 도구 함수 + DB (크레딧 사용 안 함)
-pytest -q                             # 테스트 (크레딧 사용 안 함)
+:: 4) 단계별 확인
+python scripts\try_tools.py          :: 도구 함수 + DB (크레딧 사용 안 함)
+python -m pytest -q                  :: 테스트 (크레딧 사용 안 함)
+python scripts\hello_openai.py       :: OpenAI 연결 (크레딧 소량 사용)
 
-# 5) 지식베이스 적재 (처음 한 번 + 새 공지가 생길 때). 첫 실행 시 bge-m3 모델(약 2GB)을 내려받음
+:: 5) 지식베이스 적재 (처음 한 번 + 새 공지가 생길 때). 첫 실행 시 bge-m3 모델(약 2GB)을 내려받음
 python -m core.ingest.ingest_docs
 
-# 6) 에이전트 대화 시험 / 서버 실행
-python scripts/try_agent.py PORTAL_REPORT
-uvicorn backend.app.main:app --reload  # http://localhost:8000/docs
+:: 6) 에이전트 대화 시험 / 서버 실행
+python scripts\try_agent.py PORTAL_REPORT
+uvicorn backend.app.main:app --reload
 ```
+
+- PowerShell을 쓴다면 3)의 활성화 명령만 `.\.venv\Scripts\Activate.ps1`로 바꾼다. 실행 정책 오류가 나면 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`를 한 번 실행한다.
+- 새 창을 열 때마다 `.venv\Scripts\activate.bat`로 가상환경을 다시 켠다. 켜지 않으면 다른 파이썬으로 실행되어 "No module named ..." 오류가 난다.
 
 ## 지금 되는 것 / 남은 것
 

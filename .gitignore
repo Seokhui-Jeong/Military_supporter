@@ -16,3 +16,6 @@ dist/
 Thumbs.db
 .idea/
 .vscode/
+
+# Claude 데스크톱 앱이 저장한 문서 (WBS·주간보고 등, 코드 아님)
+Claude outputs/
