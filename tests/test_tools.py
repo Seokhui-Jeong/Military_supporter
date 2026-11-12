@@ -1,0 +1,33 @@
+"""도구 함수 테스트 (DB 필요: docker compose up -d db).  실행: pytest -q"""
+from datetime import date
+
+from core.tools.deadline import calc_deadline
+from core.tools.defer_reason import check_defer_reason
+from core.tools.military_code import find_military_code
+
+
+def test_mos_search_is_filtered_by_service_and_rank():
+    r = find_military_code("MOS", "항공기 정비", "공군", "병사")
+    assert r["candidates"], "후보가 하나 이상 나와야 함"
+    assert all(c["service"] == "공군" and c["rank_group"] == "병사" for c in r["candidates"])
+
+
+def test_rank_lookup_returns_portal_code():
+    r = find_military_code("RANK", "병장")
+    top = r["candidates"][0]
+    assert top["label"] == "병장" and top["code"] == "AML120.1114"
+
+
+def test_deadline_basic_is_three_days_before():
+    r = calc_deadline("BASIC", "2026-03-24", today=date(2026, 3, 1))
+    assert r["deadline"] == "2026-03-21" and r["days_left"] == 20 and not r["is_late"]
+
+
+def test_deadline_late():
+    r = calc_deadline("BASIC", "2026-03-24", today=date(2026, 3, 23))
+    assert r["is_late"] and r["late_rule"]
+
+
+def test_illness_rejects_opinion_letter():
+    r = check_defer_reason("ILLNESS")
+    assert any(e["name"] == "소견서" for e in r["not_accepted"])

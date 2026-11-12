@@ -1,0 +1,18 @@
+# 비밀 정보
+.env
+# 개인정보가 담긴 자료는 여기에만 (Git 제외)
+data/private/
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+# Node
+node_modules/
+dist/
+# 기타
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

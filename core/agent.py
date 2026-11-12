@@ -1,0 +1,63 @@
+"""에이전트 반복 코드: 모델이 도구를 요청하면 서버가 실행하고 결과를 돌려주는 과정을 반복한다.
+
+LLM 호출은 이 파일에만 있다. 다른 회사 모델로 바꾸려면 이 파일만 고치면 된다.
+"""
+import json
+import logging
+from openai import OpenAI
+
+from core import config  # noqa: F401  (.env 로드)
+from core.tools import TOOL_IMPLS, TOOL_SPECS
+
+log = logging.getLogger(__name__)
+_client = None
+
+
+def get_client():
+    global _client
+    if _client is None:
+        _client = OpenAI()  # OPENAI_API_KEY 환경변수를 자동으로 읽음
+    return _client
+
+
+def run_agent(mode: dict, messages: list[dict], client=None, max_steps: int = 5) -> dict:
+    """mode: agent_mode 테이블의 한 행 / messages: [{"role": "user"|"assistant", "content": "..."}]
+
+    돌려주는 값: {"reply": 최종 답, "tool_calls": [호출한 도구 이름], "usage": 토큰 수}
+    """
+    client = client or get_client()
+    allowed = [t for t in mode["allowed_tools"] if t in TOOL_SPECS]
+    input_list = [{"role": m["role"], "content": m["content"]} for m in messages]
+    called, usage = [], {"input_tokens": 0, "output_tokens": 0}
+
+    for _ in range(max_steps):
+        kwargs = dict(model=mode["model_name"], instructions=mode["system_prompt"], input=input_list)
+        if allowed:
+            kwargs["tools"] = [TOOL_SPECS[t] for t in allowed]
+        resp = client.responses.create(**kwargs)
+        if getattr(resp, "usage", None):
+            usage["input_tokens"] += resp.usage.input_tokens
+            usage["output_tokens"] += resp.usage.output_tokens
+
+        input_list += resp.output  # 모델 응답(도구 호출 포함)을 대화에 이어 붙임
+        calls = [item for item in resp.output if item.type == "function_call"]
+        if not calls:
+            return {"reply": resp.output_text, "tool_calls": called, "usage": usage}
+
+        for call in calls:
+            called.append(call.name)
+            if call.name not in allowed:
+                result = {"error": "이 화면에서는 쓸 수 없는 도구예요."}
+            else:
+                try:
+                    result = TOOL_IMPLS[call.name](**json.loads(call.arguments))
+                except Exception as e:  # 도구 오류도 모델에게 알려 다시 시도하게 함
+                    log.exception("도구 실행 실패: %s", call.name)
+                    result = {"error": f"{type(e).__name__}: {e}"}
+            input_list.append({
+                "type": "function_call_output",
+                "call_id": call.call_id,
+                "output": json.dumps(result, ensure_ascii=False, default=str),
+            })
+
+    return {"reply": "처리가 길어졌어요. 질문을 조금 나눠서 다시 보내 주세요.", "tool_calls": called, "usage": usage}

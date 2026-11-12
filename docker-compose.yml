@@ -1,0 +1,23 @@
+# PostgreSQL 16 + pgvector.  실행: docker compose up -d db
+# 처음 만들 때 db/ 폴더의 SQL(01→02→03)이 자동으로 실행된다.
+# SQL을 고친 뒤 처음부터 다시 만들려면: docker compose down -v && docker compose up -d db
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: yebigun-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-yebigun}
+      POSTGRES_DB: yebigun
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./db:/docker-entrypoint-initdb.d:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d yebigun"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  pgdata:

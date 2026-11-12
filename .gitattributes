@@ -1,0 +1,6 @@
+# 줄바꿈을 저장소에서는 LF로 통일 (Windows·Mac 혼용 대비)
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.pdf binary
+*.png binary
+*.jpg binary

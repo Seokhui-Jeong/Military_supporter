@@ -1,0 +1,40 @@
+# PR과 main 푸시마다 백엔드 테스트를 자동 실행한다 (OpenAI 크레딧은 쓰지 않음).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  backend-test:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: yebigun
+          POSTGRES_DB: yebigun
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d yebigun"
+          --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:yebigun@localhost:5432/yebigun
+      EMBED_BACKEND: fake          # bge-m3 모델 없이 테스트
+      PGPASSWORD: yebigun
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: DB 스키마·기초 데이터 적재
+        run: |
+          for f in db/01_schema.sql db/02_seed_portal_codes.sql db/03_seed_reference.sql; do
+            psql -h localhost -U postgres -d yebigun -v ON_ERROR_STOP=1 -q -f "$f"
+          done
+      - name: 라이브러리 설치 (테스트에 필요한 것만)
+        run: pip install openai python-dotenv "psycopg[binary]" fastapi "uvicorn[standard]" pymupdf pytest httpx
+      - name: 테스트
+        run: pytest -q
