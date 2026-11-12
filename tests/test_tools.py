@@ -31,3 +31,9 @@ def test_deadline_late():
 def test_illness_rejects_opinion_letter():
     r = check_defer_reason("ILLNESS")
     assert any(e["name"] == "소견서" for e in r["not_accepted"])
+
+
+def test_corps_alias_maps_mos_linked_corps_to_portal_corps():
+    # 주특기의 연결 병과 「항공기무기정비」 → 포털 병과 「항공무기정비」 (db/04_seed_corps_alias.sql)
+    r = find_military_code("CORPS", "항공기무기정비", "공군", None)
+    assert r["candidates"][0]["label"] == "항공무기정비"
