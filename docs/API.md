@@ -41,6 +41,27 @@
  "fields": [{"field_key": "branch", "label": "군별", "input_type": "SELECT", "code_type": "BRANCH", "required": true}]}
 ```
 
+### POST /api/forms/{form_code}/validate
+입력값을 DB 검증 규칙으로 검사한다. 값은 저장하지 않는다. `form_code`는 `GET /api/forms/{form_code}/fields`와 같다.
+
+요청 (키는 `field_key`, 날짜는 `YYYY-MM-DD`, 선택형은 포털 `code` 또는 `label`)
+```json
+{"values": {"branch": "AML110.30", "rank": "병장", "mos": "항공기기체정비", "enlist_date": "2022-03-01", "discharge_date": "2023-12-01"}}
+```
+
+응답
+```json
+{"form_code": "PORTAL_REPORT", "form_name": "포털 예비군신고(예비군정보)", "passed": false,
+ "errors": [{"rule_code": "VR-ALL-REQ-01", "fields": ["mil_number"], "labels": ["군번"],
+             "message": "필수 항목이 비어 있습니다.", "fix_hint": "빈 항목을 채워 주세요."}],
+ "warnings": [], "needs_ai_check": [], "skipped": [], "auto_filled": [],
+ "note": "자동 검사는 참고용이며, 통과해도 신고·연기 승인이 보장되지 않습니다."}
+```
+- `errors`: 고쳐야 함 / `warnings`: 확인 권장. 화면에서는 `fields`로 해당 입력 칸을 표시한다.
+- `needs_ai_check`: 6하원칙처럼 AI가 판단할 항목 (채팅에서 처리).
+- `auto_filled`: 비어 있어 서버가 채운 항목 (작성일=오늘, 수신처 등).
+- `unknown_fields`·`field_keys`: 모르는 키를 보냈을 때만 붙는다.
+
 ### GET /api/health
 서버 상태 확인 `{"status": "ok"}`
 
@@ -48,7 +69,6 @@
 
 | 메서드·경로 | 하는 일 | 관련 요구사항 |
 |---|---|---|
-| POST /api/forms/{form_code}/validate | 입력값 검증 → `{errors:[], warnings:[]}` | FR-VF-02~07 |
 | POST /api/forms/{form_code}/pdf | 서식 PDF 생성 (응답: PDF 파일) | FR-DF-06, FR-PS-04 |
 | POST /api/verify/upload | 직접 쓴 서식 파일 업로드 검증 (파일은 즉시 삭제) | FR-VF-01 |
 | GET /api/deadline?training_type=&training_date= | 연기 마감 계산 | FR-DF-02 |
