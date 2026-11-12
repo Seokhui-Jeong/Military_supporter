@@ -4,6 +4,7 @@ LLM 호출은 이 파일에만 있다. 다른 회사 모델로 바꾸려면 이 
 """
 import json
 import logging
+from datetime import datetime, timedelta, timezone
 from openai import OpenAI
 
 from core import config  # noqa: F401  (.env 로드)
@@ -11,6 +12,7 @@ from core.tools import TOOL_IMPLS, TOOL_SPECS
 
 log = logging.getLogger(__name__)
 _client = None
+KST = timezone(timedelta(hours=9))  # Windows에서 tzdata 없이 쓰려고 고정 오프셋 사용
 
 
 def get_client():
@@ -29,9 +31,13 @@ def run_agent(mode: dict, messages: list[dict], client=None, max_steps: int = 5)
     allowed = [t for t in mode["allowed_tools"] if t in TOOL_SPECS]
     input_list = [{"role": m["role"], "content": m["content"]} for m in messages]
     called, usage = [], {"input_tokens": 0, "output_tokens": 0}
+    # 모델은 오늘 날짜를 모르므로 매 요청마다 지시문 끝에 붙인다 (날짜가 바뀌므로 DB가 아니라 코드에서 처리)
+    today = datetime.now(KST).date()
+    instructions = (f"{mode['system_prompt']}\n\n오늘 날짜: {today.isoformat()} (한국 시간). "
+                    "학생이 연도 없이 날짜를 말하면 오늘 이후 가장 가까운 날짜로 본다.")
 
     for _ in range(max_steps):
-        kwargs = dict(model=mode["model_name"], instructions=mode["system_prompt"], input=input_list)
+        kwargs = dict(model=mode["model_name"], instructions=instructions, input=input_list)
         if allowed:
             kwargs["tools"] = [TOOL_SPECS[t] for t in allowed]
         resp = client.responses.create(**kwargs)
