@@ -31,7 +31,7 @@ jobs:
           python-version: "3.12"
       - name: DB 스키마·기초 데이터 적재
         run: |
-          for f in db/01_schema.sql db/02_seed_portal_codes.sql db/03_seed_reference.sql; do
+          for f in db/[0-9]*.sql; do   # db 폴더의 SQL을 번호 순서대로 전부 (Docker 초기화와 같게)
             psql -h localhost -U postgres -d yebigun -v ON_ERROR_STOP=1 -q -f "$f"
           done
       - name: 라이브러리 설치 (테스트에 필요한 것만)
