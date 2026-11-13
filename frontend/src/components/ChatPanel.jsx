@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { sendChat } from '../api.js'
+import Proposal from './Proposal.jsx'
 import { KEYS, load, remove, save } from '../storage.js'
 import { looksLikeSensitiveNumber } from '../validation.js'
 
@@ -8,11 +9,16 @@ const MAX_HISTORY = 30
 /**
  * 화면별 도우미 채팅. 대화 기록은 이 브라우저에만 저장하고, 보낼 때마다 서버에 함께 보낸다.
  *
- * 자동 입력 (선택): 응답에 form_updates({칸 이름: 값})가 있으면 resolveUpdates로 확인한 뒤
- * 미리보기와 「입력 칸에 넣기」 버튼을 보여 주고, 누르면 applyUpdates로 입력 칸에 넣는다.
- * 백엔드가 form_updates를 보내기 전까지는 버튼이 나타나지 않는다.
+ * 자동 입력 (선택): 응답의 form_updates({칸 이름: 값}) 또는, 없으면 extractUpdates(답변 글)로 찾은 값을
+ * resolveUpdates로 확인한 뒤 미리보기와 「입력 칸에 넣기」 버튼을 보여 주고, 누르면 applyUpdates로 넣는다.
+ * 답변 글에서 찾은 값은 넣을 수 있는 값이 하나라도 있을 때만 보여 준다.
+ *
+ * ref.current.send(글)로 다른 화면 요소가 질문을 보낼 수 있다 (예: 병적증명서 요약).
  */
-export default function ChatPanel({ mode, title = '도우미', placeholder, examples = [], emptyText, resolveUpdates, applyUpdates }) {
+const ChatPanel = forwardRef(function ChatPanel(
+  { mode, title = '도우미', placeholder, examples = [], emptyText, resolveUpdates, applyUpdates, extractUpdates },
+  ref,
+) {
   const key = KEYS.chat(mode)
   const [messages, setMessages] = useState(() => load(key, []))
   const [input, setInput] = useState('')
@@ -40,10 +46,16 @@ export default function ChatPanel({ mode, title = '도우미', placeholder, exam
     try {
       const res = await sendChat(mode, next.map(({ role, content: c }) => ({ role, content: c })))
       let proposal = null
-      const updates = res.form_updates
+      let updates = res.form_updates
+      let fromText = false
+      if (!(updates && typeof updates === 'object' && Object.keys(updates).length) && extractUpdates) {
+        updates = extractUpdates(res.reply)
+        fromText = true
+      }
       if (resolveUpdates && updates && typeof updates === 'object' && Object.keys(updates).length) {
         try {
           proposal = await resolveUpdates(updates)
+          if (fromText && !proposal.rows.some((r) => r.ok)) proposal = null
         } catch {
           proposal = null
         }
@@ -55,6 +67,8 @@ export default function ChatPanel({ mode, title = '도우미', placeholder, exam
       setBusy(false)
     }
   }
+
+  useImperativeHandle(ref, () => ({ send }))
 
   const apply = (index) => {
     const msg = messages[index]
@@ -114,28 +128,6 @@ export default function ChatPanel({ mode, title = '도우미', placeholder, exam
       <p className="help">군번·주민등록번호는 보내지 마세요. 대화는 이 브라우저에만 저장돼요.</p>
     </section>
   )
-}
+})
 
-function Proposal({ proposal, applied, onApply }) {
-  const okRows = proposal.rows.filter((r) => r.ok)
-  return (
-    <div className="proposal">
-      <p className="proposal-title">입력 칸에 넣을 값</p>
-      <ul>
-        {proposal.rows.map((r) => (
-          <li key={r.key} className={r.ok ? '' : 'skip'}>
-            <span className="proposal-label">{r.label}</span>
-            <span>{r.ok ? r.valueLabel : `넣지 않음 (${r.reason})`}</span>
-          </li>
-        ))}
-      </ul>
-      {applied != null ? (
-        <p className="msg ok">{applied}개 항목을 넣었어요. 입력 칸에서 확인하세요.</p>
-      ) : (
-        <button type="button" className="btn-small" onClick={onApply} disabled={!okRows.length}>
-          입력 칸에 넣기 ({okRows.length}개)
-        </button>
-      )}
-    </div>
-  )
-}
+export default ChatPanel

@@ -109,6 +109,17 @@ legend { font-weight: 700; margin-bottom: 8px; color: var(--accent); }
 .proposal li { display: flex; gap: 8px; padding: 2px 0; }
 .proposal li.skip { color: var(--muted); }
 .proposal-label { min-width: 5.5em; color: var(--muted); }
+.proposal li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.proposal-note { color: var(--muted); font-size: 0.8rem; }
+
+/* 병적증명서로 채우기 */
+.cert-box { border: 1px dashed var(--accent); background: var(--accent-soft); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 16px; }
+.cert-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.cert-head h2 { font-size: 1rem; margin: 0 0 4px; color: var(--accent); }
+.cert-head .btn { flex-shrink: 0; }
+.cert-box > .msg { margin: 8px 0 0; font-size: 0.9rem; }
+.cert-ask { margin-top: 8px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+@media (max-width: 480px) { .cert-head { flex-direction: column; } }
 
 /* 가이드 */
 .guide-content { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
