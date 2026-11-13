@@ -71,13 +71,16 @@ def _evidence_matches(att: str, ev_name: str, strict_keywords: bool = False) -> 
     base = _norm(re.sub(r"\(.*?\)", "", ev_name))  # 괄호 설명을 뺀 이름
     if a in (e, base):
         return True
-    if len(a) >= 3 and (a in e or e in a or (len(base) >= 3 and base in a)):
-        return True
-    if strict_keywords:  # 인정 안 되는 서류: 괄호 속 예시(운전면허·한국사 등)가 들어 있으면 해당
+    if strict_keywords:
+        # 인정 안 되는 서류는 좁게 본다: 이름 전체가 들어 있거나 괄호 속 예시(운전면허·한국사 등)가 있을 때만.
+        # (「수험표」만 적었다고 「상시 검정 시험 수험표」로 보지 않는다)
+        if len(base) >= 3 and base in a:
+            return True
         for inside in re.findall(r"\((.*?)\)", ev_name):
             if any(k and _norm(k) in a for k in inside.split("·")):
                 return True
-    return False
+        return False
+    return len(a) >= 3 and (a in e or e in a or (len(base) >= 3 and base in a))
 
 
 class _Ctx:

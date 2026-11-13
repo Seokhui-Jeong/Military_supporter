@@ -32,7 +32,8 @@ def form_fields(form_code: str):
     """예: /api/forms/PORTAL_REPORT/fields  (서식 입력 화면을 그릴 때 사용)"""
     with get_conn() as conn:
         form = conn.execute(
-            "SELECT form_id, form_code, name, status FROM form_template WHERE form_code = %s ORDER BY version DESC LIMIT 1",
+            """SELECT form_id, form_code, name, status, legal_basis, template_file
+               FROM form_template WHERE form_code = %s ORDER BY version DESC LIMIT 1""",
             (form_code,),
         ).fetchone()
         if form is None:

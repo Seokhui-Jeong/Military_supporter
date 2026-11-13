@@ -1,4 +1,4 @@
-# API 명세 v0.1 (프론트엔드 ↔ 백엔드 약속)
+# API 명세 v0.2 (프론트엔드 ↔ 백엔드 약속)
 
 기본 주소: `http://localhost:8000/api`  ·  자동 문서: 서버 실행 후 `http://localhost:8000/docs`
 명세를 바꿀 때는 정석희·박현민 둘이 합의하고 이 문서를 먼저 고친다.
@@ -62,14 +62,42 @@
 - `auto_filled`: 비어 있어 서버가 채운 항목 (작성일=오늘, 수신처 등).
 - `unknown_fields`·`field_keys`: 모르는 키를 보냈을 때만 붙는다.
 
+### GET /api/training-types
+연기신청 화면의 훈련 종류. 개인정보 없음.
+```json
+{"items": [{"training_type": "BASIC", "name": "학교 기본훈련(학생예비군 8시간)", "handler_org": "충남대학교 예비군연대",
+            "apply_channel": "예비군홈페이지(yebigun1.mil.kr) 연기신청", "deadline_days": 3, "late_rule": "…", "source_ref": "…"}]}
+```
+
+### GET /api/defer-reasons
+연기 사유 12종과 인정 기준·증빙 (도구 `check_defer_reason`과 같은 내용).
+```json
+{"items": [{"reason_code": "ILLNESS", "reason": "질병·심신장애", "criteria": "…", "limit": null, "time_window": null,
+            "required": [{"name": "진단서", "note": null, "group": null}], "one_of": [], "optional": [],
+            "not_accepted": [{"name": "소견서", "note": "…", "group": null}],
+            "needs_personal_statement": false, "needs_confirmation_form": false, "verified": true, "source": "…"}]}
+```
+
+### GET /api/deadline?training_type=BASIC&training_date=2026-12-03
+연기 신청 마감일 계산 (도구 `calc_deadline`과 같은 내용). `training_type`: `BASIC` `MOBIL_3214`
+```json
+{"training_type": "학교 기본훈련(학생예비군 8시간)", "training_date": "2026-12-03", "deadline": "2026-11-30",
+ "days_left": 17, "is_late": false, "handler_org": "충남대학교 예비군연대", "apply_channel": "…", "late_rule": null, "source": "…"}
+```
+
 ### GET /api/health
 서버 상태 확인 `{"status": "ok"}`
+
+## 서식 PDF (v0.2)
+
+서식 PDF는 서버에서 만들지 않는다. 화면이 `data/forms/`의 원본 PDF를 배경으로 깔고 입력값을 올려 브라우저에서 인쇄·PDF 저장한다
+(성명·연락처가 서버로 가지 않음). `GET /api/forms/{form_code}/fields` 응답의 `template_file`, `legal_basis`가 원본 파일을 가리킨다.
+- 개인사유서: 예비군 교육훈련 훈령 별표 8
+- 연기신청서: 병역법 시행규칙 별지 제103호의2 「병역이행일 등 연기신청서」 (예비군 병력동원훈련, 수신: 대전ㆍ충남지방병무청장)
 
 ## 예정 (형식 초안, 구현하면서 확정)
 
 | 메서드·경로 | 하는 일 | 관련 요구사항 |
 |---|---|---|
-| POST /api/forms/{form_code}/pdf | 서식 PDF 생성 (응답: PDF 파일) | FR-DF-06, FR-PS-04 |
-| POST /api/verify/upload | 직접 쓴 서식 파일 업로드 검증 (파일은 즉시 삭제) | FR-VF-01 |
-| GET /api/deadline?training_type=&training_date= | 연기 마감 계산 | FR-DF-02 |
-| GET /api/defer-reasons | 연기 사유 목록 | FR-DF-01 |
+| (없앰) POST /api/forms/{form_code}/pdf | 브라우저에서 원본 위에 채워 인쇄하는 방식으로 대체 | FR-DF-06, FR-PS-04 |
+| (없앰) POST /api/verify/upload | 브라우저에서 파일을 읽고 값만 `/validate`로 보내는 방식으로 대체 (파일은 서버로 가지 않음) | FR-VF-01 |

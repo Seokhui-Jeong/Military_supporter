@@ -64,3 +64,15 @@ export function parseAnswerUpdates(text, fields) {
   }
   return Object.keys(out).length ? out : null
 }
+
+/**
+ * 개인사유서 초안(「본인은 … 요청드립니다.」 문단)을 답변에서 찾는다. 없으면 null.
+ * 지시문(PERSONAL_STATEMENT·VERIFY)이 초안을 「본인은」으로 시작해 쓰도록 되어 있다.
+ */
+export function extractStatementDraft(text) {
+  const t = String(text || '').replace(/\*\*/g, '')
+  const m = t.match(/본인은[\s\S]*?(?:요청드립니다|요청합니다|바랍니다|부탁드립니다)\.?/)
+  if (!m) return null
+  const draft = m[0].replace(/[「」『』"]/g, '').replace(/\s*\n\s*/g, ' ').replace(/\s{2,}/g, ' ').trim()
+  return draft.length >= 15 ? draft : null
+}

@@ -77,6 +77,27 @@ export function groupTextItems(items) {
 }
 
 /**
+ * 위치가 있는 글자 조각을 줄로 묶는다. x·y는 쪽 크기 비율(0~1), y는 위에서부터.
+ * @returns {Array<{y:number, parts:Array<{str:string,x:number}>, text:string}>} 위에서 아래 순서
+ */
+export function groupRows(items, tol = 0.006) {
+  const rows = []
+  for (const it of [...(items || [])].filter((i) => (i.str || '').trim()).sort((a, b) => a.y - b.y)) {
+    const row = rows.find((r) => Math.abs(r.y - it.y) <= tol)
+    if (row) row.parts.push({ str: it.str.trim(), x: it.x })
+    else rows.push({ y: it.y, parts: [{ str: it.str.trim(), x: it.x }] })
+  }
+  for (const r of rows) {
+    r.parts.sort((a, b) => a.x - b.x)
+    r.text = r.parts.map((p) => p.str).join(' ')
+  }
+  return rows.sort((a, b) => a.y - b.y)
+}
+
+/** groupRows의 줄 글자만 */
+export const groupItems = (items, tol) => groupRows(items, tol).map((r) => r.text)
+
+/**
  * 도우미에게 보낼 요약. 군번·날짜·인적사항은 넣지 않는다.
  * @param {Object} values parseCertificateLines의 values
  */

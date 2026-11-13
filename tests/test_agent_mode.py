@@ -32,3 +32,12 @@ def test_report_procedure_doc_registered():
         row = conn.execute("SELECT doc_type FROM kb_document WHERE source_file = %s",
                            ("예비군신고_대원신고절차.md",)).fetchone()
     assert row and row["doc_type"] == "REPORT_NOTICE"
+
+
+def test_defer_and_verify_v2():
+    d = get_agent_mode("DEFER")
+    assert d["version"] == 2 and "calc_deadline" in d["allowed_tools"]
+    assert "- 연기 사유 내용:" in d["system_prompt"]   # 화면이 읽는 정리표 (서식 항목 이름과 같아야 함)
+    v = get_agent_mode("VERIFY")
+    assert v["version"] == 2 and "6하원칙" in v["system_prompt"]
+    assert "extract_form_text" not in v["allowed_tools"]

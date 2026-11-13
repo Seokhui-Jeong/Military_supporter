@@ -89,6 +89,12 @@ def test_always_on_cert_exam_is_not_accepted():
     assert "VR-DF-EV-02" in codes(r, "warnings")
 
 
+def test_plain_exam_ticket_is_not_flagged_as_always_on_exam():
+    r = validate("DEFER_APPLICATION", {**DEFER, "reason_code": "CERT_EXAM", "attachments": "수험표, 시험일정 공고문",
+                                       "reason_event_date": "2026-12-03"}, today=TODAY)
+    assert "VR-DF-EV-02" not in codes(r, "warnings") and r["passed"]
+
+
 def test_late_application_is_warning():
     r = validate("DEFER_APPLICATION", {**DEFER, "training_date": "2026-11-13", "apply_date": "2026-11-12"}, today=TODAY)
     assert "VR-DF-DL-01" in codes(r, "warnings")

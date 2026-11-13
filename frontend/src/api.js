@@ -40,3 +40,16 @@ export function sendChat(modeCode, messages) {
     body: JSON.stringify({ mode_code: modeCode, messages }),
   })
 }
+
+/** 서식 검사. 값은 검사에만 쓰고 서버에 저장하지 않는다 (docs/API.md) */
+export function validateForm(formCode, values) {
+  const clean = Object.fromEntries(
+    Object.entries(values || {}).filter(([k, v]) => !k.startsWith('_') && v != null && typeof v !== 'object' && String(v).trim() !== ''),
+  )
+  return request(`/forms/${formCode}/validate`, { method: 'POST', body: JSON.stringify({ values: clean }) })
+}
+
+export const getTrainingTypes = () => request('/training-types')
+export const getDeferReasons = () => request('/defer-reasons')
+export const getDeadline = (trainingType, trainingDate) =>
+  request(`/deadline?training_type=${encodeURIComponent(trainingType)}&training_date=${encodeURIComponent(trainingDate)}`)

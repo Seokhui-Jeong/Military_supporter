@@ -1,5 +1,7 @@
 import fs from 'node:fs'
+import path from 'node:path'
 import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -12,31 +14,51 @@ const TESSERACT_FILES = {
   'tesseract-core-simd-lstm.wasm.js': 'tesseract.js-core/tesseract-core-simd-lstm.wasm.js',
   'kor.traineddata.gz': '@tesseract.js-data/kor/4.0.0_best_int/kor.traineddata.gz',
 }
-const resolveFile = (name) => require.resolve(TESSERACT_FILES[name])
+// 서식 원본 PDF (data/forms) → /forms/ 짧은 이름으로 내려준다. 칸 위치는 src/forms/layouts.js
+const FORMS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../data/forms')
+const FORM_FILES = {
+  'statement.pdf': '[별표 8] 개인 사유서(예비군 교육훈련 훈령).pdf',
+  'defer.pdf': '[별지 제103호의2서식] 병역이행일 등 연기신청서(병역법 시행규칙).pdf',
+}
 
-function tesseractAssets() {
+/** 정해진 파일만 /<prefix>/<이름> 으로 내려주고, 빌드할 때 dist/<prefix>/ 에 복사한다 */
+function staticFiles(prefix, files, resolve) {
   return {
-    name: 'tesseract-assets',
+    name: `static-${prefix}`,
     configureServer(server) {
-      server.middlewares.use('/tesseract', (req, res, next) => {
-        const name = (req.url || '').split('?')[0].replace(/^\//, '')
-        if (!TESSERACT_FILES[name]) return next()
-        res.setHeader('Content-Type', name.endsWith('.js') ? 'text/javascript' : 'application/octet-stream')
-        res.setHeader('Cache-Control', 'public, max-age=86400')
-        fs.createReadStream(resolveFile(name)).pipe(res)
+      server.middlewares.use(`/${prefix}`, (req, res, next) => {
+        const name = decodeURIComponent((req.url || '').split('?')[0].replace(/^\//, ''))
+        if (!files[name]) return next()
+        const type = name.endsWith('.js') ? 'text/javascript' : name.endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream'  // .bcmap·글꼴은 바이너리
+        res.setHeader('Content-Type', type)
+        res.setHeader('Cache-Control', 'public, max-age=3600')
+        fs.createReadStream(resolve(name)).pipe(res)
       })
     },
     generateBundle() {
-      for (const name of Object.keys(TESSERACT_FILES)) {
-        this.emitFile({ type: 'asset', fileName: `tesseract/${name}`, source: fs.readFileSync(resolveFile(name)) })
+      for (const name of Object.keys(files)) {
+        this.emitFile({ type: 'asset', fileName: `${prefix}/${name}`, source: fs.readFileSync(resolve(name)) })
       }
     },
   }
 }
 
+/** 폴더 안 파일을 /<prefix>/… 로 내려주고 빌드할 때 복사한다 (pdf.js 글꼴·문자표: 글꼴이 안 들어 있는 PDF를 읽을 때 필요) */
+function staticDir(prefix, dir) {
+  const files = Object.fromEntries(fs.readdirSync(dir).map((n) => [n, n]))
+  return staticFiles(prefix, files, (name) => path.join(dir, name))
+}
+const PDFJS_DIR = path.dirname(require.resolve('pdfjs-dist/package.json'))
+
 // 개발 중 /api 요청을 FastAPI(8000번)로 넘긴다. 백엔드를 먼저 켜 둘 것: uvicorn backend.app.main:app --reload
 export default defineConfig({
-  plugins: [react(), tesseractAssets()],
+  plugins: [
+    react(),
+    staticFiles('tesseract', TESSERACT_FILES, (name) => require.resolve(TESSERACT_FILES[name])),
+    staticFiles('forms', FORM_FILES, (name) => path.join(FORMS_DIR, FORM_FILES[name])),
+    staticDir('pdfjs/cmaps', path.join(PDFJS_DIR, 'cmaps')),
+    staticDir('pdfjs/standard_fonts', path.join(PDFJS_DIR, 'standard_fonts')),
+  ],
   server: {
     port: 5173,
     proxy: { '/api': 'http://localhost:8000' },
