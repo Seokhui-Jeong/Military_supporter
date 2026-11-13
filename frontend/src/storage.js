@@ -22,5 +22,8 @@ export function remove(key) {
 
 export const KEYS = {
   portalReport: 'yebigun.portalReport',
+  profile: 'yebigun.profile',          // 내 정보 (성명·생년월일·연락처·주소) — 연기신청서·개인사유서가 같이 씀
+  defer: 'yebigun.defer',
+  statement: 'yebigun.statement',
   chat: (mode) => `yebigun.chat.${mode}`,
 }

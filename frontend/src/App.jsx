@@ -4,6 +4,9 @@ import Home from './pages/Home.jsx'
 import PortalReport from './pages/PortalReport.jsx'
 import Placeholder from './pages/Placeholder.jsx'
 import Guide from './pages/Guide.jsx'
+import Defer from './pages/Defer.jsx'
+import Statement from './pages/Statement.jsx'
+import Verify from './pages/Verify.jsx'
 
 export default function App() {
   return (
@@ -11,9 +14,9 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/report" element={<PortalReport />} />
-        <Route path="/defer" element={<Placeholder title="연기신청서" reqs="FR-DF-01~06" />} />
-        <Route path="/statement" element={<Placeholder title="개인사유서" reqs="FR-PS-01~04" />} />
-        <Route path="/verify" element={<Placeholder title="서식 검증" reqs="FR-VF-01~07" />} />
+        <Route path="/defer" element={<Defer />} />
+        <Route path="/statement" element={<Statement />} />
+        <Route path="/verify" element={<Verify />} />
         <Route path="/guide" element={<Guide />} />
         <Route path="*" element={<Placeholder title="없는 페이지" />} />
       </Routes>
