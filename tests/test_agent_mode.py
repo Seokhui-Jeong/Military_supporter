@@ -1,13 +1,34 @@
-"""에이전트 모드(지시문) 데이터 테스트 (DB 필요).  실행: pytest -q"""
-from core.db import get_agent_mode
+"""에이전트 모드(지시문)·서식 기초 데이터 테스트 (DB 필요).  실행: pytest -q"""
+from datetime import date
+
+from core.db import get_agent_mode, get_conn
+from core.tools.validate_form import validate
 
 
-def test_portal_report_uses_v2_prompt():
+def test_portal_report_uses_v3_prompt():
     m = get_agent_mode("PORTAL_REPORT")
-    assert m["version"] == 2 and "linked_corps" in m["system_prompt"]
+    p = m["system_prompt"]
+    assert m["version"] == 3 and "linked_corps" in p
+    assert "전입일자는 묻지 않는다" in p          # 전입일자 = 신고 당일 (화면이 자동 입력)
+    assert "- 항목: 값" in p                      # 화면(answerUpdates.js)이 읽는 정리표 형식
+    assert "병적증명서에 적힌 복무 정보예요" in p   # 화면의 증명서 요약 문구와 같아야 함
 
 
 def test_personal_statement_keeps_terra_model():
     m = get_agent_mode("PERSONAL_STATEMENT")
     assert m["version"] == 2 and m["model_name"] == "gpt-6.1-terra"
     assert "validate_form" in m["allowed_tools"]
+
+
+def test_transfer_date_defaults_to_report_day():
+    today = date(2026, 11, 13)
+    r = validate("PORTAL_REPORT", {}, today=today)
+    assert "전입일자" in r["auto_filled"]
+    assert not any("transfer_date" in e["fields"] for e in r["errors"])
+
+
+def test_report_procedure_doc_registered():
+    with get_conn() as conn:
+        row = conn.execute("SELECT doc_type FROM kb_document WHERE source_file = %s",
+                           ("예비군신고_대원신고절차.md",)).fetchone()
+    assert row and row["doc_type"] == "REPORT_NOTICE"
