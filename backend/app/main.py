@@ -2,7 +2,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.app.api import chat, codes, defer, forms
+from backend.app.api import chat, codes, defer, forms, schedule
 
 app = FastAPI(title="학생예비군 도우미 API", version="0.1.0")
 
@@ -17,6 +17,7 @@ app.include_router(chat.router, prefix="/api")
 app.include_router(codes.router, prefix="/api")
 app.include_router(forms.router, prefix="/api")
 app.include_router(defer.router, prefix="/api")
+app.include_router(schedule.router, prefix="/api")
 
 
 @app.get("/api/health")

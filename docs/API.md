@@ -85,6 +85,25 @@
  "days_left": 17, "is_late": false, "handler_org": "충남대학교 예비군연대", "apply_channel": "…", "late_rule": null, "source": "…"}
 ```
 
+### GET /api/schedule?department=컴퓨터융합학부&year=2026&graduate=false
+학과별 훈련 일정 (도구 `lookup_schedule`과 같은 내용). `department`는 오타·줄임말도 됨(「국문과」), `year`·`graduate`는 생략 가능(올해, 학부·대학원 모두).
+```json
+{"department": {"name": "컴퓨터융합학부", "college": "공과대학", "for": ["학부"]}, "year": 2026, "today": "2026-11-19",
+ "sessions": [{"date": "2026-03-24", "weekday": "화", "round": "기본 1차", "training_type": "BASIC", "time": "09:00~18:00",
+               "place": "동구 서구 예비군훈련장", "target_note": null, "notice": "2026년 충남대학교 훈련 일정(최종)",
+               "notice_date": "2026-03-10", "status": "지남", "days_left": -240, "for": "학부", "department": "컴퓨터융합학부"}],
+ "common_sessions": [{"date": "2026-09-29", "round": "기본 2차", "target_note": "2차 훈련대상자 및 …", "…": "…"}],
+ "mobilization_3214": [{"date": "2026-05-12", "round": "3214 동원훈련", "place": "세종시 연서동원훈련장", "…": "…"}],
+ "years_with_data": [2024, 2026], "notes": ["해당 학과 일정에만 참석할 수 있다. …"]}
+```
+- `sessions`: 그 학과 일정 / `common_sessions`: 학과 구분 없는 일정(2·3차 등) / `mobilization_3214`: 3214 지정자 전용
+- `status`: `예정` `오늘` `지남`. 일정은 공지를 사람이 검토한 것(CONFIRMED)만 나온다.
+- 그 해 공지가 없으면 `no_data_for_requested_year: true`, `requested_year`와 함께 가장 최근 연도 일정을 준다.
+- 학과가 여럿 걸리면 `{"ambiguous": true, "candidates": [{"name", "college", "for"}]}`, 못 찾으면 `{"found": false, "similar": [...]}`.
+
+### GET /api/schedule/departments?year=2026
+학과 선택 목록 (일정이 있는 학과만). `{"items": [{"name": "컴퓨터융합학부", "college": "공과대학", "for": "학부", "years": [2024, 2026]}]}`
+
 ### GET /api/health
 서버 상태 확인 `{"status": "ok"}`
 

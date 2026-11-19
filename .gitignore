@@ -19,3 +19,6 @@ Thumbs.db
 
 # Claude 데스크톱 앱이 저장한 문서 (WBS·주간보고 등, 코드 아님)
 Claude outputs/
+
+# LLM 평가 결과 (scripts/run_eval.py)
+eval/results/

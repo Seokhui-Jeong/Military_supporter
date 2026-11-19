@@ -40,6 +40,11 @@ def test_tool_loop(monkeypatch):
     assert sent_back["call_id"] == "c1" and json.loads(sent_back["output"]) == {"value": 4}
 
 
+def test_tool_output_is_compact():
+    out = agent._compact({"a": None, "b": "", "c": [], "d": {"e": None, "f": 0}, "g": [{"h": None, "i": "x"}]})
+    assert out == {"c": [], "d": {"f": 0}, "g": [{"i": "x"}]}
+
+
 def test_disallowed_tool_is_blocked(monkeypatch):
     monkeypatch.setitem(agent.TOOL_SPECS, "fake_tool", {"type": "function", "name": "fake_tool"})
     monkeypatch.setitem(agent.TOOL_IMPLS, "fake_tool", lambda x: {"value": x * 2})
