@@ -16,7 +16,15 @@ SPEC = {
 }
 
 
-def search_guide(query: str, k: int = 5) -> dict:
+MAX_CHARS = 400  # 조각 하나에서 모델에게 보내는 최대 글자 수 (토큰 절약)
+
+
+def _cut(text: str) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= MAX_CHARS else text[:MAX_CHARS] + "…"
+
+
+def search_guide(query: str, k: int = 3) -> dict:
     qvec = to_pgvector(embed([query])[0])
     with get_conn() as conn:
         rows = conn.execute(
@@ -30,5 +38,6 @@ def search_guide(query: str, k: int = 5) -> dict:
         ).fetchall()
     if not rows:
         return {"results": [], "note": "지식베이스가 비어 있음. 적재 스크립트(core.ingest.ingest_docs)를 먼저 실행할 것"}
-    return {"results": [{**r, "issued_date": str(r["issued_date"]) if r["issued_date"] else None,
-                         "similarity": round(float(r["similarity"]), 3)} for r in rows]}
+    return {"results": [{"title": r["title"], "issued_date": str(r["issued_date"]) if r["issued_date"] else None,
+                         "section": r["section_title"], "page": r["page_no"], "content": _cut(r["content"])}
+                        for r in rows]}
