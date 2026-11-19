@@ -215,3 +215,5 @@ legend { font-weight: 700; margin-bottom: 8px; color: var(--accent); }
 .kv th { width: 28%; color: var(--muted); font-weight: 600; }
 .kv td { overflow-wrap: anywhere; }
 .check-line { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font-size: 0.92rem; }
+.ext-send { margin: 8px 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.ext-help { margin: 6px 0; }
