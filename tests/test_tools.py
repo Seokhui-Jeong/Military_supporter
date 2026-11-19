@@ -37,3 +37,17 @@ def test_corps_alias_maps_mos_linked_corps_to_portal_corps():
     # 주특기의 연결 병과 「항공기무기정비」 → 포털 병과 「항공무기정비」 (db/04_seed_corps_alias.sql)
     r = find_military_code("CORPS", "항공기무기정비", "공군", None)
     assert r["candidates"][0]["label"] == "항공무기정비"
+
+
+def test_corps_found_even_with_rank_group():
+    # 병과(CORPS)·계급(RANK) 데이터는 신분·군 칸이 비어 있어 조건을 걸면 0개가 되던 버그 (평가 RPT-09·10)
+    r = find_military_code("CORPS", "항공무기정비", "공군", "병사")
+    assert r["candidates"] and r["exact"] == "항공무기정비"
+    r = find_military_code("CORPS", "항공기무기정비", "공군", "병사")   # 주특기의 연결 병과(별칭)
+    assert r["candidates"][0]["label"] == "항공무기정비"
+    assert find_military_code("RANK", "병장", "공군", None)["exact"] == "병장"
+
+
+def test_mos_filter_still_applies():
+    r = find_military_code("MOS", "항공기기체정비", "육군", "병사")
+    assert all(c["service"] == "육군" for c in r["candidates"]) and "exact" not in r
