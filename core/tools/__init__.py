@@ -1,9 +1,9 @@
 """도구 등록부. 새 도구를 만들면 여기에 SPEC과 함수를 추가한다.
 
 아직 만들지 않은 도구 (agent_mode.allowed_tools에는 이미 이름이 있음):
-  fill_form_pdf, extract_form_text, lookup_schedule
+  fill_form_pdf, extract_form_text
 """
-from core.tools import deadline, defer_reason, military_code, search_guide, validate_form
+from core.tools import deadline, defer_reason, military_code, schedule, search_guide, validate_form
 
 TOOL_SPECS = {
     "find_military_code": military_code.SPEC,
@@ -11,6 +11,7 @@ TOOL_SPECS = {
     "check_defer_reason": defer_reason.SPEC,
     "search_guide": search_guide.SPEC,
     "validate_form": validate_form.SPEC,
+    "lookup_schedule": schedule.SPEC,
 }
 
 TOOL_IMPLS = {
@@ -19,4 +20,5 @@ TOOL_IMPLS = {
     "check_defer_reason": defer_reason.check_defer_reason,
     "search_guide": search_guide.search_guide,
     "validate_form": validate_form.validate_form,
+    "lookup_schedule": schedule.lookup_schedule,
 }
