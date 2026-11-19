@@ -70,9 +70,13 @@ uvicorn backend.app.main:app --reload
 | 도구: find_military_code, calc_deadline, check_defer_reason, search_guide | 완료 |
 | 에이전트 반복 코드, POST /api/chat, 코드·서식 조회 API | 완료 |
 | 지식베이스 적재 스크립트 (PDF·md) | 완료 (실행 필요) |
-| 도구: validate_form, fill_form_pdf, extract_form_text, lookup_schedule | 남음 |
-| 프론트엔드 화면, 포털 자동 입력 크롬 확장 | 남음 |
-| 학과·훈련 일정 데이터 (공지 일정표 파싱) | 남음 |
+| 도구: validate_form, lookup_schedule | 완료 |
+| API: 서식 검증, 연기(훈련 종류·사유·마감), 훈련 일정 | 완료 |
+| 학과·훈련 일정 데이터 (2024~2026 공지, `data/reference/훈련일정_검토.csv`) | 완료 |
+| 서식 PDF 출력·업로드 서식 읽기 | 브라우저에서 처리 (`fill_form_pdf`·`extract_form_text` 도구는 만들지 않음) |
+| LLM 평가 (`eval/`, `scripts/run_eval.py`) | 진행 중 (석희 15문항 남음) |
+| 프론트엔드 화면 | 진행 중 (정석희) |
+| 포털 자동 입력 크롬 확장, 배포 | 남음 |
 
 ## 협업
 
