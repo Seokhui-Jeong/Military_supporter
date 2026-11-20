@@ -40,3 +40,16 @@ def test_defer_form_matches_official_form():
     assert {"address", "notice_receiver", "unit", "training_end_date", "recipient"} <= set(keys)
     st = client.get("/api/forms/PERSONAL_STATEMENT/fields").json()
     assert st["template_file"].endswith(".pdf")
+
+
+def test_confirmation_form_ready():
+    form = client.get("/api/forms/REASON_CONFIRMATION/fields").json()
+    assert form["status"] == "ACTIVE" and "별지 제12호" in form["legal_basis"] and form["template_file"].endswith(".pdf")
+    assert {"defer_until", "training_date", "recipient"} <= {f["field_key"] for f in form["fields"]}
+
+
+def test_basic_defer_form_ready():
+    form = client.get("/api/forms/DEFER_BASIC/fields").json()
+    assert form["status"] == "ACTIVE" and "별지 제19호" in form["legal_basis"]
+    keys = {f["field_key"] for f in form["fields"]}
+    assert {"householder", "basic_unit", "basic_course", "basic_place", "defer_from", "defer_to", "signature"} <= keys

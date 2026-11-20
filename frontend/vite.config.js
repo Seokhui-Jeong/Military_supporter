@@ -19,6 +19,8 @@ const FORMS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 const FORM_FILES = {
   'statement.pdf': '[별표 8] 개인 사유서(예비군 교육훈련 훈령).pdf',
   'defer.pdf': '[별지 제103호의2서식] 병역이행일 등 연기신청서(병역법 시행규칙).pdf',
+  'confirm.pdf': '[별지 제12호서식] 직계 존비속 위독, 재난 등 연기사유별 확인서(병력동원훈련소집 및 전시근로소집점검 규정).pdf',
+  'basic-defer.pdf': '[별지 제19호서식] 예비군 동원 및 교육훈련 연기원서(향토예비군 설치법 시행규칙).pdf',
 }
 
 /** 정해진 파일만 /<prefix>/<이름> 으로 내려주고, 빌드할 때 dist/<prefix>/ 에 복사한다 */
