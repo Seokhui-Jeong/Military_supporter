@@ -12,7 +12,8 @@ uvicorn backend.app.main:app --reload
 cd frontend
 npm install
 npm run dev        :: http://localhost:5173
-npm test           :: 입력 검사 로직 테스트
+npm test           :: 로직 테스트 (node --test, *.test.js)
+npm run build      :: 배포용 빌드 (dist/)
 ```
 
 개발 서버가 `/api` 요청을 `http://localhost:8000`(FastAPI)으로 넘겨준다 (`vite.config.js`).
@@ -21,36 +22,35 @@ npm test           :: 입력 검사 로직 테스트
 
 ```
 src/
-├─ main.jsx, App.jsx        시작점, 화면 경로
-├─ api.js                   백엔드 호출 (docs/API.md)
-├─ storage.js               브라우저 저장소 (학생 입력값은 서버로 보내지 않음)
-├─ validation.js(.test.js)  예비군신고 입력 검사
-├─ guide.js(.test.js)       연차 계산
-├─ data/guide.js            가이드 내용 (자격, 준비물, FAQ 등 — 규정이 바뀌면 여기만 수정)
-├─ components/              Layout, ChatPanel(자동 입력 제안 포함), FormField, CopyButton
-└─ pages/                   Home, PortalReport(예비군신고), Guide(가이드·문답), Placeholder(준비 중 화면)
+├─ main.jsx, App.jsx           시작점, 화면 경로
+├─ api.js                      백엔드 호출 (docs/API.md)
+├─ storage.js                  브라우저 저장소 키 (학생 입력값은 서버로 보내지 않음)
+├─ validation.js               예비군신고 입력 검사
+├─ answerUpdates.js            도우미 답변 끝 정리표(「- 항목: 값」) → 입력 칸 값
+├─ matchOption.js              이름·별칭으로 선택지 찾기 (주특기·병과 등)
+├─ ocr.js, certificate.js      병적증명서 PDF 읽기 (브라우저 안에서만, 글자 인식 포함)
+├─ statementParse.js           직접 쓴 개인사유서 파일 읽기 (서식 검증)
+├─ profile.js                  내 정보 (연기신청서·개인사유서가 같이 씀)
+├─ deferWindow.js              연기 기간 조건 문장
+├─ schedule.js                 훈련 일정 계산 (다음 훈련·D-day·연기신청서로 넘기기)
+├─ guide.js, data/guide.js     연차 계산, 가이드 내용 (규정이 바뀌면 data/guide.js만 수정)
+├─ forms/layouts.js            서식 PDF 위 칸 위치 (개인사유서·연기신청서·확인서·연기원서)
+├─ pdfjs.js                    서식 PDF를 배경으로 그리기
+├─ *.test.js                   로직 테스트 (CI에서 자동 실행)
+├─ components/                 Layout, ChatPanel, Proposal(자동 입력 제안), FormField, CopyButton,
+│                              CertificateUpload, ProfileFields, FormPreview(+서명), ValidationReport,
+│                              ExtensionSend(크롬 확장으로 보내기), ScheduleFinder(내 학과 훈련 일정)
+└─ pages/                      Home, PortalReport(예비군신고), Defer(연기신청서), Statement(개인사유서),
+                               Verify(서식 검증), Guide(가이드·문답), Placeholder
 ```
 
-## 현재 상태 (v0.2)
+## 현재 상태 (v0.6)
 
-- 홈, 예비군신고 화면(입력 13개·연동 드롭박스·입력 검사·포털 입력용 요약·복사), 도우미 채팅 패널
-- 도우미 자동 입력 제안: 응답에 `form_updates`가 오면 「입력 칸에 넣기」 버튼 표시 (아래 백엔드 요청 참고)
-- 가이드·문답 화면: 연차 계산기, 대상 안내, 준비물 체크리스트, 훈련 당일·연기 요약, FAQ, 문답 채팅(`GUIDE` 모드)
-- 연기신청서·개인사유서·서식 검증은 자리만 있음
+화면별 기능은 `../docs/SCREENS.md`, 점검 방법은 `../docs/QA_CHECKLIST.md`.
 
-## 백엔드에 요청할 것 (이슈로 등록)
-
-**`POST /api/chat` 응답에 `form_updates` 추가** — 도우미가 학생과 확인한 값을 칸 이름별로 보낸다.
-
-```json
-{
-  "reply": "아래 값으로 정리했어요.",
-  "tool_calls": ["find_military_code"],
-  "form_updates": {"branch": "AML110.30", "rank": "AML120.1114", "mos": "AML150.31413", "corps": "AML140.3416", "discharge_type": "AML240.10"}
-}
-```
-
-- 키는 서식 항목의 `field_key`, 값은 포털 코드(`code`). 표시명(`label`)을 보내도 화면이 목록에서 찾아 맞춘다.
-- 화면은 드롭박스 목록에 있는 값만 넣고, 군번(`mil_number`)과 날짜 항목은 넣지 않는다. 학생이 버튼을 눌러야 들어간다.
-- `form_updates`가 없으면 지금처럼 답변만 보여 준다 (하위 호환).
-- 그 밖에: 연기신청서 화면용 `GET /api/deadline`, `GET /api/defer-reasons`, 서식 검증용 `POST /api/forms/{code}/validate`
+- 예비군신고: 13개 입력·연동 드롭박스·입력 검사, 병적증명서로 채우기, 도우미 답변 정리표로 채우기, 크롬 확장으로 보내기
+- 연기신청서: 마감 계산, 사유별 증빙, 학교 기본훈련 온라인 입력 안내·연기원서(별지 제19호), 3214 동원훈련 연기신청서(별지 제103호의2)·연기사유별 확인서(별지 제12호) 출력
+- 개인사유서: 6하원칙 작성·도우미 초안·서명·원본 서식 출력
+- 서식 검증: 작성한 서식 검사, 직접 쓴 개인사유서 파일 읽기
+- 가이드·문답: 내 학과 훈련 일정, 연차 계산, 준비물, FAQ, 문답 채팅 / 홈: 내 다음 훈련
+- PR마다 GitHub Actions가 `npm test`와 `npm run build`를 실행한다 (`.github/workflows/ci.yml`)
