@@ -77,3 +77,11 @@ def test_api():
     assert r.status_code == 200 and r.json()["sessions"][0]["date"] == "2026-03-24"
     items = client.get("/api/schedule/departments", params={"year": 2026}).json()["items"]
     assert any(i["name"] == "컴퓨터융합학부" for i in items)
+
+
+def test_notes_do_not_pile_up_between_calls():
+    # 결과의 notes에 3214 안내를 덧붙일 때 모듈의 NOTES 목록을 직접 바꾸면 부를 때마다 같은 문구가 쌓였다
+    first = lookup_schedule("컴퓨터융합학부", 2026, today=TODAY)["notes"]
+    for _ in range(3):
+        again = lookup_schedule("컴퓨터융합학부", 2026, today=TODAY)["notes"]
+    assert again == first and len(again) == len(set(again))

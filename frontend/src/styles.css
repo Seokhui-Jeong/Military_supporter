@@ -217,3 +217,27 @@ legend { font-weight: 700; margin-bottom: 8px; color: var(--accent); }
 .check-line { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font-size: 0.92rem; }
 .ext-send { margin: 8px 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .ext-help { margin: 6px 0; }
+
+/* 훈련 일정 (가이드 「내 학과 훈련 일정」, 홈 「내 다음 훈련」) */
+.sched-form { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
+.sched-form .field { flex: 1 1 200px; margin: 0; }
+.sched-form .field:nth-child(2) { flex: 0 1 140px; }
+.sched-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.sched-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 12px 0 4px; }
+.sched-head span { color: var(--muted); font-size: 0.93rem; }
+.sched-head .btn-small { margin-left: auto; }
+.sched-sub { font-size: 1rem; margin: 14px 0 4px; }
+.panel .sched-list { list-style: none; padding: 0; margin: 6px 0; display: flex; flex-direction: column; gap: 6px; }
+.sched-item { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.sched-item.past { background: var(--bg); color: var(--muted); }
+.sched-date { font-weight: 700; }
+.sched-for { font-size: 0.8rem; background: var(--accent-soft); color: var(--accent); padding: 0 8px; border-radius: 999px; }
+.sched-item .dday { margin-left: auto; }
+.dday.past { color: var(--muted); font-weight: 400; }
+.sched-meta { flex-basis: 100%; font-size: 0.9rem; color: var(--muted); }
+.sched-item .btn-small { text-decoration: none; }
+.panel .sched-notes { font-size: 0.9rem; color: var(--muted); margin: 10px 0 4px; }
+.next-training { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; margin-top: 16px; background: var(--accent-soft); border: 1px solid var(--accent); border-radius: var(--radius); }
+.next-training strong { font-size: 1.1rem; display: flex; gap: 10px; align-items: baseline; }
+.next-training a { color: var(--accent); font-weight: 600; }
+.next-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }

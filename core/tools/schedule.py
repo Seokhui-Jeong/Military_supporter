@@ -163,7 +163,7 @@ def lookup_schedule(department: str, year: int | None = None, graduate: bool | N
         "sessions": [_session(r, today) for r in sessions],
         "common_sessions": [_session(r, today) for r in others if r["training_type"] == "BASIC"],
         "mobilization_3214": [_session(r, today) for r in others if r["training_type"] == "MOBIL_3214"],
-        "years_with_data": years, "notes": NOTES,
+        "years_with_data": years, "notes": list(NOTES),   # 복사본: 아래 append가 모듈의 NOTES를 바꾸면 요청마다 문구가 쌓임
     }
     if use_year != year:
         result["requested_year"] = year
