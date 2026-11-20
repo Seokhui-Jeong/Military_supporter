@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import ChatPanel from '../components/ChatPanel.jsx'
 import CopyButton from '../components/CopyButton.jsx'
 import FormPreview, { SignaturePad } from '../components/FormPreview.jsx'
@@ -11,6 +11,7 @@ import { BASIC_DEFER_LAYOUT, CONFIRM_LAYOUT, CONFIRM_ROWS, DEFER_LAYOUT } from '
 import { windowText } from '../deferWindow.js'
 import { matchOption, norm } from '../matchOption.js'
 import { profileErrors, todayIso, useProfile } from '../profile.js'
+import { fmtDate, parseDeferPrefill } from '../schedule.js'
 import { KEYS, load, remove, save } from '../storage.js'
 
 const PROFILE_KEYS = ['name', 'birth_date', 'tel', 'phone', 'email', 'address']
@@ -44,6 +45,18 @@ export default function Defer() {
   }, [])
   useEffect(() => save(KEYS.defer, v), [v])
   const set = (k, val) => setV((p) => ({ ...p, [k]: val }))
+
+  // 훈련 일정(가이드·홈)의 「이 훈련 연기 준비」 → /defer?type=BASIC&date=2026-04-07 로 오면 훈련 종류·날짜를 채운다
+  const [params, setParams] = useSearchParams()
+  const [fromSchedule, setFromSchedule] = useState('')
+  useEffect(() => {
+    const pre = parseDeferPrefill(params)
+    if (!pre) return
+    setV((p) => (p.training_type === pre.training_type && p.training_date === pre.training_date
+      ? p : { ...p, ...pre, training_end_date: '', defer_from: '', defer_to: '', defer_until: '' }))
+    setFromSchedule(fmtDate({ date: pre.training_date }))
+    setParams({}, { replace: true })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!v.training_type || !/^\d{4}-\d{2}-\d{2}$/.test(v.training_date)) return setDeadline(null)
@@ -178,6 +191,7 @@ export default function Defer() {
         <section className="form-area" aria-label="연기 신청 준비">
           <div className="step">
             <h2>1. 훈련과 마감일</h2>
+            {fromSchedule && <p className="msg ok">훈련 일정에서 {fromSchedule} 훈련을 가져왔어요.</p>}
             <div className="grid">
               <div className="field">
                 <label htmlFor="d-type">훈련 종류 <span className="req">*</span></label>

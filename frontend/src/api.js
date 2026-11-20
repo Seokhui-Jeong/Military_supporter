@@ -53,3 +53,12 @@ export const getTrainingTypes = () => request('/training-types')
 export const getDeferReasons = () => request('/defer-reasons')
 export const getDeadline = (trainingType, trainingDate) =>
   request(`/deadline?training_type=${encodeURIComponent(trainingType)}&training_date=${encodeURIComponent(trainingDate)}`)
+
+/** 학과별 훈련 일정 (박현민 /api/schedule). 학과 이름은 오타·줄임말도 된다 */
+export function getSchedule(department, { year, graduate } = {}) {
+  const q = new URLSearchParams({ department })
+  if (year) q.set('year', year)
+  if (graduate === true || graduate === false) q.set('graduate', graduate)
+  return request(`/schedule?${q}`)
+}
+export const getDepartments = (year) => request(`/schedule/departments${year ? `?year=${year}` : ''}`)

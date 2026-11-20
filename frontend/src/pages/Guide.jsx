@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import ChatPanel from '../components/ChatPanel.jsx'
+import ScheduleFinder from '../components/ScheduleFinder.jsx'
 import { reserveYear } from '../guide.js'
 import { CHECKLIST, CONTACT, DEFER, ELIGIBILITY, FAQ, TRAINING_DAY } from '../data/guide.js'
 import { load, save } from '../storage.js'
@@ -12,6 +14,11 @@ export default function Guide() {
   const [checked, setChecked] = useState(() => load(CHECK_KEY, {}))
   useEffect(() => save(CHECK_KEY, checked), [checked])
   useEffect(() => save(YEAR_KEY, year), [year])
+  // 홈 화면 「전체 일정」 → /guide#schedule 로 오면 일정 칸으로 이동
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash === '#schedule') setTimeout(() => document.getElementById('schedule')?.scrollIntoView({ block: 'start' }), 0)
+  }, [hash])
 
   const result = year ? reserveYear(year) : null
   const doneCount = CHECKLIST.filter((c) => checked[c.id]).length
@@ -21,6 +28,8 @@ export default function Guide() {
       <h1>학생예비군 가이드</h1>
       <div className="split">
         <div className="guide-content">
+          <ScheduleFinder />
+
           <section className="panel">
             <h2>내 연차 계산</h2>
             <div className="year-row">
@@ -86,7 +95,7 @@ export default function Guide() {
             emptyText="학생예비군 신고·훈련·연기에 대해 물어보세요. 공지와 안내문에서 찾아 답하고 근거를 알려 드려요."
             title="학생예비군 문답"
             placeholder="예: 복학했는데 예비군 뭐부터 해야 돼?"
-            examples={['복학했는데 예비군 뭐부터 해야 돼?', '훈련 준비물이 뭐예요?', '훈련 연기는 언제까지 신청해요?']}
+            examples={['복학했는데 예비군 뭐부터 해야 돼?', '우리 과 훈련 언제야?', '훈련 연기는 언제까지 신청해요?']}
           />
         </div>
       </div>

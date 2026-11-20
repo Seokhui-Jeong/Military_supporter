@@ -25,5 +25,6 @@ export const KEYS = {
   profile: 'yebigun.profile',          // 내 정보 (성명·생년월일·연락처·주소) — 연기신청서·개인사유서가 같이 씀
   defer: 'yebigun.defer',
   statement: 'yebigun.statement',
+  schedule: 'yebigun.schedule',        // 내 학과·학부/대학원 (훈련 일정 보기용, 개인정보 아님)
   chat: (mode) => `yebigun.chat.${mode}`,
 }
