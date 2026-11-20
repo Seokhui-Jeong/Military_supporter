@@ -123,8 +123,9 @@ def test_api_endpoint():
 # 조건부 필수 (db/13_defer_conditional_required.sql): 3214 동원훈련이면 성명·생년월일·휴대전화번호·주소 필수
 def test_3214_needs_personal_fields():
     r = validate("DEFER_APPLICATION", {**DEFER, "training_type": "MOBIL_3214", "name": ""}, today=TODAY)
-    missing = {k for i in r["errors"] if i["rule_code"] == "VR-DF-REQ-3214" for k in i["fields"]}
-    assert missing == {"name", "address"} and not r["passed"]
+    items = [i for i in r["errors"] if i["rule_code"] == "VR-DF-REQ-3214"]
+    assert len(items) == 1 and not r["passed"]                      # 빈 칸이 여러 개여도 한 줄
+    assert items[0]["fields"] == ["name", "address"] and items[0]["labels"] == ["성명", "주소"]
 
 
 def test_3214_by_name_passes_when_filled():
