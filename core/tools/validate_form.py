@@ -83,6 +83,24 @@ def _evidence_matches(att: str, ev_name: str, strict_keywords: bool = False) -> 
     return len(a) >= 3 and (a in e or e in a or (len(base) >= 3 and base in a))
 
 
+def _when_matches(ctx: "_Ctx", when: dict | None, vals: dict) -> bool:
+    """규칙의 params.when 조건 {field_key: 값 또는 [값...]} 이 입력값과 모두 맞는지. 조건이 없으면 True.
+    훈련 종류·연기 사유는 코드(MOBIL_3214)나 이름(3214 동원보충대대 훈련) 어느 쪽으로 와도 코드로 비교한다."""
+    for key, want in (when or {}).items():
+        value = vals.get(key)
+        if value is None:
+            return False
+        if key == "training_type":
+            row = ctx.training_type(value)
+            value = row["training_type"] if row else value
+        elif key == "reason_code":
+            row = ctx.defer_reason(value)
+            value = row["reason_code"] if row else value
+        if value not in (want if isinstance(want, list) else [want]):
+            return False
+    return True
+
+
 class _Ctx:
     """한 번의 검사에 필요한 서식·규칙·코드표를 모아 둔다."""
 
@@ -180,12 +198,15 @@ def _run(ctx: _Ctx, values: dict, skip_sensitive: bool, today: date) -> dict:
         t, targets, params = rule["check_type"], list(rule["target_fields"]), rule["params"] or {}
 
         if t == "REQUIRED":
+            if not _when_matches(ctx, params.get("when"), vals):
+                continue  # 조건부 필수: 조건(예: 훈련 종류가 3214)이 맞을 때만 검사
             fields = [f for f in ctx.fields if f["required"]] if targets == ["*"] else \
                      [ctx.by_key[k] for k in targets if k in ctx.by_key]
             for f in fields:
                 if f["field_key"] in vals:
                     continue
-                if skip_sensitive and f["pii_level"] == "SENSITIVE":
+                # 에이전트(대화)에서는 민감정보와 skip_in_chat 규칙의 항목(화면에서 입력하는 개인정보)은 묻지 않는다
+                if skip_sensitive and (f["pii_level"] == "SENSITIVE" or params.get("skip_in_chat")):
                     skipped.append(f["label"])
                     continue
                 add(rule, [f["field_key"]])

@@ -118,3 +118,27 @@ def test_api_endpoint():
     res = client.post("/api/forms/PORTAL_REPORT/validate", json={"values": {"branch": "공군"}})
     assert res.status_code == 200 and not res.json()["passed"]
     assert client.post("/api/forms/NOPE/validate", json={}).status_code == 422
+
+
+# 조건부 필수 (db/13_defer_conditional_required.sql): 3214 동원훈련이면 성명·생년월일·휴대전화번호·주소 필수
+def test_3214_needs_personal_fields():
+    r = validate("DEFER_APPLICATION", {**DEFER, "training_type": "MOBIL_3214", "name": ""}, today=TODAY)
+    missing = {k for i in r["errors"] if i["rule_code"] == "VR-DF-REQ-3214" for k in i["fields"]}
+    assert missing == {"name", "address"} and not r["passed"]
+
+
+def test_3214_by_name_passes_when_filled():
+    r = validate("DEFER_APPLICATION", {**DEFER, "training_type": "3214 동원보충대대 훈련", "address": "대전광역시"},
+                 today=TODAY)
+    assert "VR-DF-REQ-3214" not in codes(r, "errors") and r["passed"]
+
+
+def test_basic_training_does_not_need_address():
+    r = validate("DEFER_APPLICATION", {**DEFER, "name": ""}, today=TODAY)  # 학교 기본훈련
+    assert "VR-DF-REQ-3214" not in codes(r, "errors")
+
+
+def test_agent_does_not_ask_personal_fields_for_3214():
+    r = validate_form("DEFER_APPLICATION", [{"field_key": k, "value": v} for k, v in
+                                            {**DEFER, "training_type": "MOBIL_3214", "name": ""}.items()])
+    assert "VR-DF-REQ-3214" not in codes(r, "errors") and {"성명", "주소"} <= set(r["skipped"])
