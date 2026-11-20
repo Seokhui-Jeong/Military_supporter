@@ -202,6 +202,7 @@ def _run(ctx: _Ctx, values: dict, skip_sensitive: bool, today: date) -> dict:
                 continue  # 조건부 필수: 조건(예: 훈련 종류가 3214)이 맞을 때만 검사
             fields = [f for f in ctx.fields if f["required"]] if targets == ["*"] else \
                      [ctx.by_key[k] for k in targets if k in ctx.by_key]
+            missing = []
             for f in fields:
                 if f["field_key"] in vals:
                     continue
@@ -209,7 +210,12 @@ def _run(ctx: _Ctx, values: dict, skip_sensitive: bool, today: date) -> dict:
                 if skip_sensitive and (f["pii_level"] == "SENSITIVE" or params.get("skip_in_chat")):
                     skipped.append(f["label"])
                     continue
-                add(rule, [f["field_key"]])
+                missing.append(f["field_key"])
+            if params.get("when") and missing:  # 조건부 필수는 빈 칸을 한 줄로 묶는다 (labels에 성명·주소 등이 같이 담김)
+                add(rule, missing)
+            else:
+                for k in missing:
+                    add(rule, [k])
 
         elif t == "FORMAT" and targets == ["*"]:
             for f in ctx.fields:

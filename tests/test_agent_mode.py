@@ -58,3 +58,9 @@ def test_defer_and_verify_v2():
     v = get_agent_mode("VERIFY")
     assert v["version"] >= 2 and "6하원칙" in v["system_prompt"]
     assert "extract_form_text" not in v["allowed_tools"]
+
+
+def test_defer_v3_guides_skipped_fields():
+    d = get_agent_mode("DEFER")
+    assert d["version"] >= 3 and "skipped" in d["system_prompt"] and "내 정보" in d["system_prompt"]
+    assert "- 연기 사유 내용:" in d["system_prompt"]   # v2 내용은 그대로
