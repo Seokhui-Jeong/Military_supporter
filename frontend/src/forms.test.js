@@ -3,7 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fitBox, fitLine, wrapText } from './forms/fitText.js'
-import { DEFER_LAYOUT, STATEMENT_LAYOUT, dotDate } from './forms/layouts.js'
+import { BASIC_DEFER_LAYOUT, CONFIRM_LAYOUT, DEFER_LAYOUT, STATEMENT_LAYOUT, dotDate } from './forms/layouts.js'
 import { parseStatementItems } from './statementParse.js'
 import { extractStatementDraft } from './answerUpdates.js'
 import { windowText } from './deferWindow.js'
@@ -85,4 +85,24 @@ test('기간 조건 문장', () => {
   assert.match(windowText({ anchor: 'event_date', overlap: 'training_date' }), /겹쳐야/)
   assert.match(windowText({ from: 'training_date', anchor: 'event_date', days_after: 7 }), /훈련 시작일부터 7일/)
   assert.equal(windowText(null), '')
+})
+
+test('연기사유별 확인서: 사유에 맞는 줄에만 √와 기간을 넣는다', () => {
+  const texts = (d) => CONFIRM_LAYOUT.items.filter((it) => it.kind === 'text').map((it) => it.value(d)).filter((x) => typeof x === 'string' && x)
+  const death = texts({ reason_code: 'FAMILY_DEATH', defer_until: '2026-12-20' })
+  assert.equal(death.filter((t) => t === '√').length, 1)
+  assert.ok(death.includes('2026 년   12  월   20  일까지'))
+  const disaster = CONFIRM_LAYOUT.items.filter((it) => it.kind === 'text' && it.value({ reason_code: 'DISASTER' }) === '√')
+  assert.equal(disaster.length, 1)
+  assert.ok(disaster[0].y > 300)                                   // 두 번째 줄 (천재지변 등 재난)
+  assert.equal(texts({ reason_code: 'ILLNESS' }).filter((t) => t === '√').length, 0)
+})
+
+test('연기원서(별지 제19호): 연기 기간·관계 칸', () => {
+  const vals = (d) => BASIC_DEFER_LAYOUT.items.filter((it) => it.kind === 'text').map((it) => it.value(d)).filter(Boolean)
+  const v = vals({ name: '김예비', defer_from: '2026-12-03', defer_to: '2026-12-04' })
+  assert.ok(v.includes('2026. 12. 3.  ∼  2026. 12. 4.'))
+  assert.equal(v.filter((x) => x === '김예비').length, 3)          // 성명, 제출인, (김예비 의 본인)
+  assert.ok(v.includes('본인'))
+  assert.ok(BASIC_DEFER_LAYOUT.items.some((it) => it.kind === 'cover' && it.y < 60))   // 「[별지 194]」 가림
 })

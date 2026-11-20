@@ -84,3 +84,74 @@ export const DEFER_LAYOUT = {
     { kind: 'sign', page: 1, x: 444, y: 584, w: 44, h: 28, value: (d) => (d.consent ? d.signature : '') },
   ],
 }
+
+/** 연기사유별 확인서의 줄: 위독·사망=0, 재난=1 (저소득층·농어업은 우리 사유 목록에 없음) */
+export const CONFIRM_ROWS = { FAMILY_CRITICAL: 0, FAMILY_DEATH: 0, DISASTER: 1 }
+const CONFIRM_Y = [266.2, 329.6]          // 줄마다 [  ] 위치
+const CONFIRM_UNTIL_Y = [274.4, 337.8]    // 줄마다 「년 월 일까지」 위치
+const untilText = (d) => { const [y, m, day] = ymd(d.defer_until); return y ? `${y} 년   ${m}  월   ${day}  일까지` : '' }
+const confirmRow = (d) => CONFIRM_ROWS[d.reason_code]
+
+/** 직계 존비속 위독, 재난 등 연기사유별 확인서 (병력동원훈련소집 및 전시근로소집 점검 규정 별지 제12호, 동원훈련용) */
+export const CONFIRM_LAYOUT = {
+  file: 'confirm.pdf',
+  pages: [0],
+  items: [
+    { kind: 'text', page: 0, x: 165, y: 152.4, size: 10, maxW: 160, value: (d) => d.name },
+    { kind: 'text', page: 0, x: 382, y: 152.4, size: 10, maxW: 136, value: (d) => dotDate(d.birth_date) },
+    { kind: 'text', page: 0, x: 184, y: 177.8, size: 10, maxW: 143, value: (d) => d.email },
+    { kind: 'text', page: 0, x: 405, y: 177.8, size: 10, maxW: 114, value: (d) => d.phone },
+    ...[0, 1].flatMap((row) => [
+      { kind: 'text', page: 0, x: 143.6, y: CONFIRM_Y[row] - 0.4, size: 10, value: (d) => (confirmRow(d) === row ? '√' : '') },
+      { kind: 'cover', page: 0, x: 309, y: CONFIRM_UNTIL_Y[row] - 0.6, w: 114, h: 11.5, when: (d) => confirmRow(d) === row && d.defer_until },
+      { kind: 'text', page: 0, x: 309.7, y: CONFIRM_UNTIL_Y[row], size: 9.4, maxW: 116, value: (d) => (confirmRow(d) === row ? untilText(d) : '') },
+    ]),
+    { kind: 'cover', page: 0, x: 402, y: 629.5, w: 120, h: 10.5, when: (d) => d.apply_date },
+    {
+      kind: 'text', page: 0, x: 521, y: 630.7, size: 8.8, align: 'right',
+      value: (d) => { const [y, m, day] = ymd(d.apply_date); return y ? `${y} 년      ${m} 월      ${day} 일` : '' },
+    },
+    { kind: 'text', page: 0, x: 352, y: 671.8, size: 9.7, maxW: 60, value: (d) => d.name },
+    { kind: 'sign', page: 0, x: 414, y: 660, w: 48, h: 30, value: (d) => d.signature },
+    { kind: 'cover', page: 0, x: 76, y: 695.5, w: 194, h: 16 },
+    { kind: 'text', page: 0, x: 77.5, y: 697.3, size: 12.9, value: () => [['대전ㆍ충남지방병무청장 ', 12.9], ['귀하', 10]] },
+  ],
+}
+
+const dotted = (iso) => { const [y, m, d] = ymd(iso); return y ? `${y}. ${m}. ${d}.` : '' }
+
+/** 예비군 동원 및 교육훈련 연기원서 (향토예비군 설치법 시행규칙 별지 제19호서식, 학교 기본훈련 등 예비군중대 제출용)
+ *  원본 파일은 개정령 별지에서 받은 것이라 맨 위 「[별지 194]」 표시를 가린다. 「중대장 확인」·접수번호 칸은 비워 둔다. */
+export const BASIC_DEFER_LAYOUT = {
+  file: 'basic-defer.pdf',
+  pages: [0],
+  items: [
+    { kind: 'cover', page: 0, x: 57, y: 55.5, w: 54, h: 16 },
+    // 칸 제목 아래 줄에 값을 쓴다 (왼쪽 칸 x 125 / 오른쪽 칸 x 352)
+    { kind: 'text', page: 0, x: 125, y: 184.2, size: 10, maxW: 210, value: (d) => d.name },
+    { kind: 'text', page: 0, x: 352, y: 184.2, size: 10, maxW: 180, value: (d) => dotDate(d.birth_date) },
+    { kind: 'text', page: 0, x: 125, y: 215.4, size: 10, maxW: 210, value: (d) => d.phone },
+    { kind: 'text', page: 0, x: 352, y: 215.4, size: 10, maxW: 180, value: (d) => d.householder },
+    { kind: 'text', page: 0, x: 125, y: 246.6, size: 10, maxW: 405, value: (d) => d.address },
+    { kind: 'text', page: 0, x: 125, y: 277.8, size: 10, maxW: 210, value: (d) => d.mil_branch },
+    { kind: 'text', page: 0, x: 352, y: 277.8, size: 10, maxW: 180, value: (d) => d.mil_reserve },
+    { kind: 'text', page: 0, x: 125, y: 309, size: 10, maxW: 210, value: (d) => d.mil_rank },
+    { kind: 'text', page: 0, x: 352, y: 309, size: 10, maxW: 180, value: (d) => d.mil_number },
+    { kind: 'text', page: 0, x: 72, y: 340.2, size: 10, maxW: 264, value: (d) => d.basic_unit },
+    { kind: 'text', page: 0, x: 352, y: 340.2, size: 10, maxW: 180, value: (d) => d.basic_course },
+    { kind: 'text', page: 0, x: 72, y: 371.4, size: 10, maxW: 264, value: (d) => d.basic_place },
+    { kind: 'cover', page: 0, x: 378, y: 373.4, w: 121, h: 11.8, when: (d) => d.defer_from },
+    { kind: 'text', page: 0, x: 352, y: 374.2, size: 9.6, maxW: 180, value: (d) => (d.defer_from ? `${dotted(d.defer_from)}  ∼  ${dotted(d.defer_to || d.defer_from)}` : '') },
+    { kind: 'box', page: 0, x: 72, y: 406, w: 456, h: 31, size: 10, minSize: 7, lineHeight: 1.5, value: (d) => d.reason_text },
+    // 제출일·제출인·관계
+    { kind: 'cover', page: 0, x: 431, y: 483, w: 101, h: 11.2, when: (d) => d.apply_date },
+    {
+      kind: 'text', page: 0, x: 531, y: 484.4, size: 9.1, align: 'right',
+      value: (d) => { const [y, m, day] = ymd(d.apply_date); return y ? `${y} 년      ${m} 월      ${day} 일` : '' },
+    },
+    { kind: 'text', page: 0, x: 352, y: 506.4, size: 10.1, maxW: 66, value: (d) => d.name },
+    { kind: 'sign', page: 0, x: 424, y: 495, w: 48, h: 29, value: (d) => d.signature },
+    { kind: 'text', page: 0, x: 372, y: 531.8, size: 10.1, maxW: 74, value: (d) => d.name },          // ( 대원 이름 의 관계 )
+    { kind: 'text', page: 0, x: 472, y: 531.8, size: 10.1, maxW: 52, value: (d) => (d.name ? '본인' : '') },
+  ],
+}
