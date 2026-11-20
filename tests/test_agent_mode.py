@@ -20,13 +20,15 @@ def test_active_modes_only_use_existing_tools():
         assert not missing, f"{code} v{m['version']}: 없는 도구 {missing}"
 
 
-def test_portal_report_uses_v3_prompt():
+def test_portal_report_prompt():
     m = get_agent_mode("PORTAL_REPORT")
     p = m["system_prompt"]
-    assert m["version"] >= 3 and "linked_corps" in p
+    assert m["version"] >= 4 and "linked_corps" in p
     assert "전입일자는 묻지 않는다" in p          # 전입일자 = 신고 당일 (화면이 자동 입력)
     assert "- 항목: 값" in p                      # 화면(answerUpdates.js)이 읽는 정리표 형식
     assert "병적증명서에 적힌 복무 정보예요" in p   # 화면의 증명서 요약 문구와 같아야 함
+    assert "exact" in p and "portal_corps" in p     # 도구 결과(military_code.py)의 필드 이름과 같아야 함
+    assert "rank_group은 주특기에만" in p           # 병과 검색에 신분을 넘기면 0건이던 문제 (RPT-09·10)
 
 
 def test_personal_statement_keeps_terra_model():

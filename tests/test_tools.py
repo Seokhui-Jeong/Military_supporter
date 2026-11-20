@@ -39,6 +39,7 @@ def test_corps_alias_maps_mos_linked_corps_to_portal_corps():
     assert r["candidates"][0]["label"] == "항공무기정비"
 
 
+
 def test_corps_found_even_with_rank_group():
     # 병과(CORPS)·계급(RANK) 데이터는 신분·군 칸이 비어 있어 조건을 걸면 0개가 되던 버그 (평가 RPT-09·10)
     r = find_military_code("CORPS", "항공무기정비", "공군", "병사")
@@ -51,3 +52,30 @@ def test_corps_found_even_with_rank_group():
 def test_mos_filter_still_applies():
     r = find_military_code("MOS", "항공기기체정비", "육군", "병사")
     assert all(c["service"] == "육군" for c in r["candidates"]) and "exact" not in r
+
+def test_exact_mos_is_marked_and_carries_portal_corps():
+    r = find_military_code("MOS", "항공기기체정비", "공군", "병사")
+    top = r["candidates"][0]
+    assert top["label"] == "항공기기체정비" and top["exact"]
+    assert sum(c["exact"] for c in r["candidates"]) == 1
+    assert top["portal_corps"]["label"] == "항공무기정비"
+    assert r["exact"] == "항공기기체정비"
+
+
+def test_portal_corps_resolves_through_alias():
+    # 연결 병과 「항공기무기정비」(데이터 표기) → 포털 병과 「항공무기정비」 (db/04 별칭)
+    r = find_military_code("MOS", "항공전자장비정비", "공군", "병사")
+    top = r["candidates"][0]
+    assert top["linked_corps"] == "항공기무기정비" and top["portal_corps"]["label"] == "항공무기정비"
+
+
+def test_army_mos_exact_ignores_number_prefix():
+    # 육군 주특기는 「(1111) 소총」처럼 번호가 붙어 있음 → 이름만·번호만 말해도 exact
+    for q in ("소총", "1111"):
+        top = find_military_code("MOS", q, "육군", "병사")["candidates"][0]
+        assert top["label"] == "(1111) 소총" and top["exact"]
+
+
+def test_vague_mos_query_is_not_exact():
+    r = find_military_code("MOS", "항공기 정비", "공군", "병사")
+    assert not any(c["exact"] for c in r["candidates"])
