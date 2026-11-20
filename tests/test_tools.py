@@ -39,12 +39,19 @@ def test_corps_alias_maps_mos_linked_corps_to_portal_corps():
     assert r["candidates"][0]["label"] == "항공무기정비"
 
 
-def test_corps_search_ignores_rank_group():
-    # 병과에는 신분 값이 없다. 모델이 rank_group을 같이 넘겨도 0건이 되면 안 됨 (평가 RPT-09·10)
-    r = find_military_code("CORPS", "항공무기정비", "공군", "병사")
-    top = r["candidates"][0]
-    assert top["label"] == "항공무기정비" and top["exact"]
 
+def test_corps_found_even_with_rank_group():
+    # 병과(CORPS)·계급(RANK) 데이터는 신분·군 칸이 비어 있어 조건을 걸면 0개가 되던 버그 (평가 RPT-09·10)
+    r = find_military_code("CORPS", "항공무기정비", "공군", "병사")
+    assert r["candidates"] and r["exact"] == "항공무기정비"
+    r = find_military_code("CORPS", "항공기무기정비", "공군", "병사")   # 주특기의 연결 병과(별칭)
+    assert r["candidates"][0]["label"] == "항공무기정비"
+    assert find_military_code("RANK", "병장", "공군", None)["exact"] == "병장"
+
+
+def test_mos_filter_still_applies():
+    r = find_military_code("MOS", "항공기기체정비", "육군", "병사")
+    assert all(c["service"] == "육군" for c in r["candidates"]) and "exact" not in r
 
 def test_exact_mos_is_marked_and_carries_portal_corps():
     r = find_military_code("MOS", "항공기기체정비", "공군", "병사")
@@ -52,7 +59,7 @@ def test_exact_mos_is_marked_and_carries_portal_corps():
     assert top["label"] == "항공기기체정비" and top["exact"]
     assert sum(c["exact"] for c in r["candidates"]) == 1
     assert top["portal_corps"]["label"] == "항공무기정비"
-    assert "다시 묻지 말고" in r["note"]
+    assert r["exact"] == "항공기기체정비"
 
 
 def test_portal_corps_resolves_through_alias():

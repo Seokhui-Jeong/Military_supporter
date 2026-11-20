@@ -39,8 +39,8 @@ FROM portal_code p
 JOIN school s ON s.school_id = p.school_id AND s.school_code = %(school)s
 LEFT JOIN portal_code_alias a ON a.code_id = p.code_id
 WHERE p.code_type = %(t)s AND p.is_active
-  AND (%(s)s::text IS NULL OR p.service = %(s)s)
-  AND (%(r)s::text IS NULL OR p.rank_group = %(r)s)
+  AND (%(s)s::text IS NULL OR p.service IS NULL OR p.service = %(s)s)          -- 계급(RANK)처럼 군 칸이 빈 코드는 거르지 않음
+  AND (%(r)s::text IS NULL OR p.rank_group IS NULL OR p.rank_group = %(r)s)     -- 병과(CORPS)처럼 신분 칸이 빈 코드는 거르지 않음
 GROUP BY p.code_id
 ORDER BY score DESC, p.sort_order
 LIMIT %(limit)s
@@ -73,8 +73,8 @@ def _is_exact(label: str, q: str) -> bool:
 
 def find_military_code(code_type: str, query: str, service: str | None = None,
                        rank_group: str | None = None, limit: int = 5) -> dict:
-    # 신분(rank_group)은 주특기에만 있는 값이다. 병과·계급 등은 신분이 비어 있어서
-    # 같이 넘기면 결과가 0건이 된다(평가 RPT-09·10) → 주특기가 아니면 무시한다.
+    # 신분(rank_group)은 주특기에만 있는 값이다. 병과·계급 등은 신분 칸이 비어 있어 SQL에서도 거르지 않지만(#14),
+    # 다른 항목의 비슷한 이름이 섞이지 않게 주특기가 아니면 아예 쓰지 않는다 (평가 RPT-09·10)
     if code_type != "MOS":
         rank_group = None
     # 선택지가 적은 항목(역종·전역구분 등)은 전부 돌려줘서 모델이 고르게 한다
@@ -86,17 +86,22 @@ def find_military_code(code_type: str, query: str, service: str | None = None,
                                    "school": SCHOOL_CODE, "limit": limit}).fetchall()
         candidates = []
         for r in rows:
-            c = {**r, "score": round(float(r["score"]), 2), "exact": _is_exact(r["label"], q)}
+            c = {**r, "score": round(float(r["score"]), 2), "exact": False}
             if code_type == "MOS" and r["linked_corps"]:
                 corps = conn.execute(_CORPS_SQL, {"name": r["linked_corps"], "s": r["service"],
                                                   "school": SCHOOL_CODE}).fetchone()
                 c["portal_corps"] = dict(corps) if corps else None
             candidates.append(c)
-    # 이름이 정확히 같은 후보를 맨 앞으로 (괄호 번호가 붙은 육군 주특기 등에서 점수가 뒤집히는 경우 대비)
-    candidates.sort(key=lambda c: not c["exact"])
-    note = ("exact가 true인 후보는 학생이 말한 이름과 같다. 다시 묻지 말고 그 값으로 확정할 것"
-            if any(c["exact"] for c in candidates)
-            else "score가 비슷하면 학생에게 후보를 보여 주고 고르게 할 것")
-    if not candidates:
-        note = "후보가 없다. service를 확인하거나 다른 표현으로 다시 찾을 것"
-    return {"code_type": code_type, "candidates": candidates, "note": note}
+
+    result = {"code_type": code_type, "candidates": candidates,
+              "note": "score가 비슷하면 학생에게 후보를 보여 주고 고르게 할 것"}
+    # 학생이 선택지 이름(또는 별칭)을 정확히 말했고 그런 후보가 하나뿐이면 되묻지 않고 그대로 쓴다
+    exact = [c for c in candidates if c["score"] >= 0.99 or _is_exact(c["label"], q)]
+    if len(exact) == 1:
+        exact[0]["exact"] = True
+        candidates.sort(key=lambda c: not c["exact"])   # 정확히 같은 후보를 맨 앞으로
+        result["exact"] = exact[0]["label"]
+        result["note"] = "exact와 정확히 일치하는 선택지가 있으니 다시 고르게 하지 말고 그대로 쓸 것"
+    elif not candidates:
+        result["note"] = "찾지 못함. service·rank_group을 null로 두고 다시 찾거나 학생에게 정확한 이름을 물을 것"
+    return result

@@ -67,7 +67,8 @@ def test_superseded_notice_not_used():
 def test_registered_as_guide_tool():
     assert "lookup_schedule" in TOOL_IMPLS
     mode = get_agent_mode("GUIDE")
-    assert mode["version"] == 2 and "lookup_schedule" in mode["allowed_tools"]
+    assert mode["version"] >= 2 and "lookup_schedule" in mode["allowed_tools"]
+    assert "lookup_schedule" in mode["system_prompt"]  # 일정 질문에 이 도구를 쓰라는 지시
 
 
 def test_api():

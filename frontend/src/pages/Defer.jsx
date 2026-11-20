@@ -5,9 +5,9 @@ import CopyButton from '../components/CopyButton.jsx'
 import FormPreview, { SignaturePad } from '../components/FormPreview.jsx'
 import ProfileFields from '../components/ProfileFields.jsx'
 import ValidationReport from '../components/ValidationReport.jsx'
-import { getDeadline, getDeferReasons, getFormFields, getTrainingTypes, validateForm } from '../api.js'
+import { getCodes, getDeadline, getDeferReasons, getFormFields, getTrainingTypes, validateForm } from '../api.js'
 import { parseAnswerUpdates } from '../answerUpdates.js'
-import { DEFER_LAYOUT } from '../forms/layouts.js'
+import { BASIC_DEFER_LAYOUT, CONFIRM_LAYOUT, CONFIRM_ROWS, DEFER_LAYOUT } from '../forms/layouts.js'
 import { windowText } from '../deferWindow.js'
 import { matchOption, norm } from '../matchOption.js'
 import { profileErrors, todayIso, useProfile } from '../profile.js'
@@ -15,7 +15,12 @@ import { KEYS, load, remove, save } from '../storage.js'
 
 const PROFILE_KEYS = ['name', 'birth_date', 'tel', 'phone', 'email', 'address']
 const PROFILE_REQUIRED = ['name', 'birth_date', 'phone', 'address']
-const EMPTY = { training_type: '', training_date: '', training_end_date: '', reason_code: '', reason_event_date: '', reason_text: '', checked: {}, extra: '', unit: '', notice_receiver: '', receiver_relation: '', consent: false }
+/** 'YYYY-MM-DD' + n일 */
+const addDays = (iso, n) => { const d = new Date(`${iso}T00:00:00`); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+const MAX_DEFER_DAYS = 60   // 확인서: 동원훈련 시작일부터 최대 60일
+const BASIC_PROFILE_KEYS = ['name', 'birth_date', 'phone', 'address']
+
+const EMPTY = { training_type: '', training_date: '', training_end_date: '', reason_code: '', reason_event_date: '', reason_text: '', checked: {}, extra: '', defer_until: '', basic_form: false, householder: '', mil_branch: '', mil_reserve: '', mil_rank: '', mil_number: '', basic_unit: '충남대학교 예비군연대', basic_course: '학교 기본훈련(8시간)', basic_place: '동구 서구 예비군훈련장', defer_from: '', defer_to: '', unit: '', notice_receiver: '', receiver_relation: '', consent: false }
 
 /** 연기신청서 (FR-DF-01~06): 마감 계산 → 사유·증빙 → 사유 문구 → 학교훈련은 온라인 입력 가이드, 동원훈련은 연기신청서 출력 */
 export default function Defer() {
@@ -119,6 +124,36 @@ export default function Defer() {
   const resetAll = () => { setV(EMPTY); remove(KEYS.defer); setSignature(''); setResult(null) }
 
   const printData = { ...profile, ...v, attachments, apply_date: todayIso(), signature }
+  // 동원훈련 + 위독·사망·재난 → 연기사유별 확인서(별지 제12호)도 함께 낸다
+  const needsConfirm = Boolean(isMobil && reason?.needs_confirmation_form && CONFIRM_ROWS[reason.reason_code] !== undefined)
+  const maxUntil = v.training_date ? addDays(v.training_date, MAX_DEFER_DAYS) : ''
+  const untilTooLate = Boolean(v.defer_until && maxUntil && v.defer_until > maxUntil)
+  // 학교 기본훈련 연기원서(별지 제19호): 예비군신고에 적은 병역사항을 불러온다 (코드 → 이름)
+  const [milNote, setMilNote] = useState('')
+  const loadMilitary = async () => {
+    const r = load(KEYS.portalReport, {})
+    try {
+      const [b, k, t] = await Promise.all(['BRANCH', 'RANK', 'RESERVE_TYPE'].map((c) => getCodes(c)))
+      const label = (list, code) => list.items.find((o) => o.code === code)?.label || ''
+      const got = { mil_branch: label(b, r.branch), mil_rank: label(k, r.rank), mil_reserve: label(t, r.reserve_type), mil_number: r.mil_number || '' }
+      const n = Object.values(got).filter(Boolean).length
+      setV((p) => ({ ...p, ...Object.fromEntries(Object.entries(got).filter(([, x]) => x)) }))
+      setMilNote(n ? `예비군신고에서 ${n}개를 불러왔어요.` : '예비군신고 화면에 적은 값이 없어요.')
+    } catch (e) {
+      setMilNote(e.message)
+    }
+  }
+  const basicData = { ...printData, defer_from: v.defer_from || v.training_date, defer_to: v.defer_to || v.defer_from || v.training_date }
+  const basicMissing = [
+    ...BASIC_PROFILE_KEYS.filter((k) => !profile[k]).map((k) => ({ name: '성명', birth_date: '생년월일', phone: '연락처', address: '주소' }[k])),
+    ...[['mil_branch', '군별'], ['mil_reserve', '역종'], ['mil_rank', '계급'], ['mil_number', '군번']].filter(([k]) => !v[k]).map(([, l]) => l),
+    ...(basicData.defer_from ? [] : ['연기 기간']),
+    ...(v.reason_text.trim() ? [] : ['연기 사유']),
+  ]
+  const confirmMissing = [
+    ...['name', 'birth_date', 'email', 'phone'].filter((k) => !profile[k]).map((k) => ({ name: '성명', birth_date: '생년월일', email: '전자우편', phone: '휴대전화 번호' }[k])),
+    ...(v.defer_until ? [] : ['연기가 필요한 기간']),
+  ]
   const missing = [
     ...PROFILE_REQUIRED.filter((k) => !profile[k]).map((k) => ({ name: '성명', birth_date: '생년월일', phone: '휴대전화번호', address: '주소' }[k])),
     ...(v.training_date ? [] : ['훈련 시작일']),
@@ -221,7 +256,11 @@ export default function Defer() {
                   <div className="info-card"><p>이 사유는 <strong>개인사유서</strong>를 함께 내야 해요. <Link to="/statement" className="guide-link">개인사유서 쓰러 가기 →</Link></p></div>
                 )}
                 {reason.needs_confirmation_form && (
-                  <div className="info-card"><p>이 사유는 <strong>연기사유별 확인서(별지 제12호)</strong>가 필요해요. 서식은 예비군연대·병무청에서 받으세요.</p></div>
+                  <div className="info-card">
+                    {isMobil
+                      ? <p>이 사유는 연기신청서와 함께 <strong>「직계 존비속 위독, 재난 등 연기사유별 확인서」(별지 제12호)</strong>를 내야 해요. 4단계에서 함께 채워 출력할 수 있어요.</p>
+                      : <p>동원훈련은 이 사유에 <strong>연기사유별 확인서(별지 제12호, 병무청 서식)</strong>가 필요해요. 학교 기본훈련에도 필요한지는 예비군연대에 확인하고, 증빙은 예비군홈페이지에 첨부하세요.</p>}
+                  </div>
                 )}
                 <div className="field">
                   <label htmlFor="d-extra">그 밖의 첨부 서류</label>
@@ -252,6 +291,44 @@ export default function Defer() {
                 <p className="report-title">첨부 서류</p>
                 <div className="copy-box"><div>{attachments || <span className="empty">2단계에서 준비한 서류에 체크하세요</span>}</div><CopyButton text={attachments} /></div>
                 <a className="btn" href="https://www.yebigun1.mil.kr" target="_blank" rel="noreferrer">예비군홈페이지 열기</a>
+                <label className="check-line" style={{ marginTop: 14 }}>
+                  <input type="checkbox" checked={v.basic_form} onChange={(e) => set('basic_form', e.target.checked)} />
+                  {' '}종이 연기원서도 만들기 — 「예비군 동원 및 교육훈련 연기원서」(향토예비군 설치법 시행규칙 별지 제19호). 예비군중대에 종이로 내거나, 갑작스러운 사유로 전화 신고 뒤 3일 안에 낼 때
+                </label>
+                {v.basic_form && (
+                  <>
+                    <ProfileFields profile={profile} setField={setField} keys={BASIC_PROFILE_KEYS} required={BASIC_PROFILE_KEYS} onClear={clearProfile} />
+                    <fieldset>
+                      <legend>연기원서 항목</legend>
+                      <div className="actions" style={{ marginBottom: 8 }}>
+                        <button type="button" className="btn-small" onClick={loadMilitary}>예비군신고에 적은 병역사항 불러오기</button>
+                        {milNote && <span className="help">{milNote}</span>}
+                      </div>
+                      <div className="grid">
+                        {[['householder', '세대주 성명 및 관계', '예: 본인 / 김○○(부)'], ['mil_branch', '군별', '예: 공군'], ['mil_reserve', '역종', '예: 예비역'], ['mil_rank', '계급', '예: 병장'], ['mil_number', '군번', '숫자만'],
+                          ['basic_unit', '소속 및 직책', '통지서에 적힌 대로'], ['basic_course', '훈련 과정', '통지서에 적힌 대로'], ['basic_place', '훈련 장소', '통지서에 적힌 대로']].map(([k, l, ph]) => (
+                          <div className="field" key={k}>
+                            <label htmlFor={`b-${k}`}>{l}</label>
+                            <input id={`b-${k}`} value={v[k]} placeholder={ph} inputMode={k === 'mil_number' ? 'numeric' : undefined} autoComplete="off" onChange={(e) => set(k, e.target.value)} />
+                          </div>
+                        ))}
+                        <div className="field">
+                          <label htmlFor="b-from">연기 기간 (시작)</label>
+                          <input id="b-from" type="date" value={v.defer_from || v.training_date} onChange={(e) => set('defer_from', e.target.value)} />
+                        </div>
+                        <div className="field">
+                          <label htmlFor="b-to">연기 기간 (끝)</label>
+                          <input id="b-to" type="date" value={v.defer_to || v.defer_from || v.training_date} min={v.defer_from || v.training_date || undefined} onChange={(e) => set('defer_to', e.target.value)} />
+                        </div>
+                      </div>
+                      <p className="help">소속·훈련 과정·훈련 장소는 교육훈련 소집통지서에 적힌 대로 고치세요. 연기 사유는 3단계 내용이 들어가요.</p>
+                    </fieldset>
+                    <div className="field">
+                      <label>서명 (선택)</label>
+                      <SignaturePad value={signature} onChange={setSignature} />
+                    </div>
+                  </>
+                )}
               </>
             )}
             {isMobil && (
@@ -278,6 +355,17 @@ export default function Defer() {
                     {' '}행정정보 공동이용에 동의 (뒤쪽 동의서에 이름·서명을 넣어요. 동의하지 않으면 서류를 직접 내야 해요)
                   </label>
                 </fieldset>
+                {needsConfirm && (
+                  <fieldset>
+                    <legend>연기사유별 확인서</legend>
+                    <div className="field">
+                      <label htmlFor="d-until">연기가 필요한 마지막 날 <span className="req">*</span></label>
+                      <input id="d-until" type="date" value={v.defer_until} min={v.training_date || undefined} max={maxUntil || undefined} onChange={(e) => set('defer_until', e.target.value)} />
+                      <p className="help">동원훈련 시작일부터 최대 {MAX_DEFER_DAYS}일{maxUntil ? ` (${maxUntil}까지)` : ''}. 연기되면 재입영 동원훈련이나 동원훈련Ⅱ형을 받아야 해요.</p>
+                      {untilTooLate && <p className="msg error">{MAX_DEFER_DAYS}일을 넘었어요. {maxUntil}까지로 고치세요.</p>}
+                    </div>
+                  </fieldset>
+                )}
                 <div className="field">
                   <label>서명 (선택)</label>
                   <SignaturePad value={signature} onChange={setSignature} />
@@ -311,6 +399,8 @@ export default function Defer() {
       </div>
 
       {isMobil && <FormPreview layout={DEFER_LAYOUT} data={printData} title="병역이행일 등 연기신청서 미리보기" missing={missing} />}
+      {v.training_type === 'BASIC' && v.basic_form && <FormPreview layout={BASIC_DEFER_LAYOUT} data={basicData} title="예비군 동원 및 교육훈련 연기원서 미리보기" missing={basicMissing} />}
+      {needsConfirm && <FormPreview layout={CONFIRM_LAYOUT} data={printData} title="연기사유별 확인서 미리보기" missing={untilTooLate ? [...confirmMissing, `연기 기간(${MAX_DEFER_DAYS}일 이내)`] : confirmMissing} />}
     </div>
   )
 }

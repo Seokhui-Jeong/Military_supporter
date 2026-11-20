@@ -1,7 +1,8 @@
 """도구 등록부. 새 도구를 만들면 여기에 SPEC과 함수를 추가한다.
 
-아직 만들지 않은 도구 (agent_mode.allowed_tools에는 이미 이름이 있음):
-  fill_form_pdf, extract_form_text
+agent_mode.allowed_tools에는 여기 있는 이름만 쓴다 (tests/test_agent_mode.py가 검사).
+서식 PDF 출력과 업로드한 서식 읽기는 개인정보가 서버로 가지 않도록 브라우저에서 처리하므로
+fill_form_pdf·extract_form_text 도구는 만들지 않는다 (docs/API.md 「서식 PDF」).
 """
 from core.tools import deadline, defer_reason, military_code, schedule, search_guide, validate_form
 
