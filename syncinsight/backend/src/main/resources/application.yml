@@ -1,0 +1,14 @@
+server:
+  port: 18082
+
+tool:
+  yebigun-helper:
+    # 지금(싱크인사이트 병합 전): 우리 FastAPI(:8000)의 /api 를 그대로 중계한다.
+    # Core를 app/tools/yebigun_helper 로 옮긴 뒤: CORE_BASE_URL=http://localhost:8010, YEBIGUN_HELPER_CORE_PATH=/tools/yebigun-helper
+    core-base-url: ${CORE_BASE_URL:http://localhost:8000}
+    core-path: ${YEBIGUN_HELPER_CORE_PATH:/api}
+    core-timeout: ${YEBIGUN_HELPER_CORE_TIMEOUT:90s}   # 챗봇 답변은 10~30초 걸릴 수 있음
+
+logging:
+  level:
+    kr.co.plani.sysncinsight.api.tools.yebigunhelper: DEBUG
