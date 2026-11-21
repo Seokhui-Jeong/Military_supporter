@@ -1,60 +1,89 @@
-# Frontend — 학생예비군 도우미 (싱크인사이트 Frontend 축)
+# 학생예비군 도우미 — Frontend
 
-기존 화면(`/frontend`, 노트북 시연용)을 복사해 싱크인사이트 외부 도구 가이드 3.3·4.2·5장 권장사항에 맞추는 중인 화면입니다.
-작업 계획: 「싱크인사이트 규격 맞추기 — 작업 분담·Claude 작업 지시서」 3장 (F1~F5).
+싱크인사이트 외부 도구 `YEBIGUN_HELPER_TOOL`의 Frontend 축입니다. 화면 경로(routePath)는 `/tools/yebigun-helper`, API는 Backend의 `/api/tools/yebigun-helper`를 부릅니다.
+(1~5장은 싱크인사이트 외부 도구 개발 가이드 부록 A.1 양식, 6장부터는 개발 참고)
 
-## 기준
+## 1. 도구 개요
 
-| 항목 | 값 |
-|---|---|
-| React / React DOM | ^18.3 |
-| TypeScript | ~5.7.2 (`tsc -b`는 `npm run build`에 포함) |
-| Vite | ^6.2.0 |
-| Node.js / 패키지 매니저 | 22.x LTS / npm (`package-lock.json`만) |
-| 린트 | ESLint 9 (`npm run lint`) |
-| Tailwind CSS | ^4.3 (`@tailwindcss/vite`, 설정 파일 없이 `src/index.css`의 `@theme`) |
+- 목적: 충남대학교 학생예비군이 포털 예비군신고, 훈련 연기신청서·개인사유서를 빠짐없이 준비하도록 돕는다. 서식 원본에 값을 채워 인쇄하고, 제출 전에 빠진 칸과 증빙을 검사한다.
+- 주요 사용자: 충남대학교 재학생 예비군 (전입·복학생, 훈련 연기가 필요한 학생), 예비군연대 담당자
+- 제공 기능:
+  - 예비군신고: 포털 13개 항목 정리, 병적증명서 PDF 읽기(브라우저 안에서), 입력 검사, 요약표 복사, 크롬 확장으로 포털 칸 채우기(「신고」는 학생이 직접)
+  - 연기신청서: 신청 마감일·D-day, 사유별 인정 기준·증빙 안내, 「병역이행일 등 연기신청서」 채워 인쇄
+  - 개인사유서: 6하원칙 입력 → 도우미 초안, 원본 서식(별표 8)에 채워 인쇄
+  - 서식 검증: 작성한 서식 또는 직접 쓴 개인사유서 PDF(스캔본 글자 인식 포함)의 빠진 칸·형식 검사
+  - 가이드: 내 학과 훈련 일정, 연차 계산, 준비물 체크, 자주 묻는 질문, 공지·안내문 근거로 답하는 도우미
 
-## 스타일 규칙
+## 2. 축 구성
 
-- 색은 `index.css`의 `@theme` 이름으로 쓴다 (`bg-primary`, `text-muted-foreground`, `border-border` 등). 새 색은 거기에 추가.
-- 여러 화면에서 같이 쓰는 모양은 `ui.ts`에 넣고 `className={ui.btn}`처럼 쓴다. 조건부 클래스는 `cx(ui.field, err && ui.fieldError)`.
-- 한 곳에서만 쓰는 모양은 그 자리에 Tailwind 클래스를 바로 쓴다.
+- [x] Frontend — 이 폴더 (`syncinsight/frontend`)
+- [x] Backend — `syncinsight/backend` (Spring Boot 중계, CommonResponse)
+- [x] Core — FastAPI (도우미·검사·일정·코드 조회). 지금은 저장소 루트 `backend/`·`core/`, `syncinsight/core`로 옮기는 중
 
-## 실행
+## 3. 빌드·실행
 
-화면은 늘 `/api/tools/yebigun-helper/...`로 요청합니다. 개발 서버가 그 요청을 어디로 넘길지만 명령으로 고릅니다.
+### Frontend
+
+- Node.js: 22.x LTS, 패키지 매니저 npm (`package-lock.json`만 사용)
+- 명령: `npm ci && npm run build && npm run lint`
+- 테스트: `npm test` (Vitest), 타입 검사만: `npm run typecheck`
+- 결과물: `dist/` (정적 파일, 약 14MB — 글자 인식 한국어 데이터·pdf.js 글꼴 포함, 외부 CDN 없음)
+
+개발 서버(http://localhost:5174)는 `/api/tools/yebigun-helper` 요청을 아래 중 한 곳으로 넘깁니다.
 
 | 명령 | 넘기는 곳 | 먼저 켤 것 |
 |---|---|---|
-| `npm run dev` | 기존 FastAPI `:8000/api` (Spring 없이, 노트북 시연) | `uvicorn backend.app.main:app` |
-| `npm run dev:spring` | Spring 중계 `:18082/api/tools/yebigun-helper` (응답이 CommonResponse) | FastAPI + `syncinsight\backend` `gradlew.bat bootRun` |
+| `npm run dev` | 기존 FastAPI `:8000/api` (Spring 없이, 노트북 시연) | DB, `uvicorn backend.app.main:app` (저장소 루트) |
+| `npm run dev:spring` | Spring 중계 `:18082/api/tools/yebigun-helper` (응답이 CommonResponse) | 위에 더해 `syncinsight/backend`에서 `gradlew bootRun` |
 | `npm run dev:core` | 옮긴 Core `:8010/tools/yebigun-helper` (B1 이후) | 새 Core |
 
 ```bat
 :: 저장소 루트, 가상환경 활성화 상태에서 Core(지금은 기존 FastAPI)를 먼저 켠다
 uvicorn backend.app.main:app --reload
 
-:: 이 폴더에서
 cd syncinsight\frontend
 npm ci
-npm run dev        :: http://localhost:5174 (기존 시연용 화면 5173과 동시에 켤 수 있음)
-npm run lint       :: ESLint
-npm test           :: 테스트 (Vitest, src/**/*.test.ts)
-npm run typecheck  :: 타입 검사만 (tsc -b)
-npm run build      :: tsc -b → vite build (dist/)
+npm run dev
 ```
 
-## 연동 (가이드 5장)
+처음 설치한 컴퓨터에서는 Core의 지식베이스를 한 번 적재해야 가이드 도우미가 공지·안내문을 찾습니다: `python -m core.ingest.ingest_docs`
 
-- **API 주소**: `/api/tools/yebigun-helper` + `docs/API.md`의 뒷부분 (`chat`, `codes/{code_type}`, `forms/{form_code}/fields|validate`, `training-types`, `defer-reasons`, `deadline`, `schedule`, `schedule/departments`). 위젯을 다른 주소에 넣을 때만 빌드 환경변수 `VITE_HELPER_API_BASE`로 바꾼다.
-- **응답**: `{success, code, message, data}`이면 `data`를 쓰고, 실패면 `message`를 화면에 보여 준다. Core 직결(`npm run dev`)의 원래 응답도 그대로 읽는다 (`src/api/client.ts`의 `readResponse`).
-- **인증**: `<App authToken={...} />` 또는 `setAuthToken(token)`으로 토큰을 주면 `Authorization: Bearer`를 붙인다. 플랫폼이 토큰을 주는 방식은 답을 받은 뒤 연결한다 (작업 지시서 7장 질문 15).
+### Backend
+
+- Java 17, Spring Boot 3.3.10, 명령: `./gradlew clean build` — 자세한 내용은 `syncinsight/backend/README.md`
+
+### Core
+
+- Python 3.11.x, Poetry, 명령: `poetry install` — `syncinsight/core` 이동(B1) 후 그 README
+
+## 4. 환경 변수
+
+Frontend에는 비밀값이 없습니다. 둘 다 선택이며 기본값으로 동작합니다.
+
+| 변수명 | 설명 | 예시 형식 |
+|--------|------|-----------|
+| `VITE_HELPER_API_BASE` | (빌드 시) API 기본 경로. 위젯을 다른 주소에 넣을 때만 바꾼다 | `/api/tools/yebigun-helper` (기본값) |
+| `HELPER_API_VIA` | (개발 서버만) 프록시 대상. `npm run dev:*` 명령 대신 쓸 수 있다 | `fastapi` \| `spring` \| `core` |
+
+## 5. 외부 의존성
+
+- DB: 없음 (Frontend는 DB에 직접 접속하지 않는다. 일정·코드·서식 정보는 Backend를 거쳐 Core가 DB에서 읽는다)
+- Core/API: Backend `/api/tools/yebigun-helper` — `chat`, `codes/{code_type}`, `forms/{form_code}/fields`, `forms/{form_code}/validate`, `training-types`, `defer-reasons`, `deadline`, `schedule`, `schedule/departments` (명세: `docs/API.md`, 제출용 `API_SPEC.md`)
+- 기타:
+  - 브라우저 기능: `localStorage`(입력값 보관), `window.print`(서식 인쇄·PDF 저장), Web Worker·WebAssembly(PDF 읽기·글자 인식), Clipboard
+  - 라이브러리: React 18, pdf.js(`pdfjs-dist`), tesseract.js(+한국어 데이터), Tailwind CSS 4 — 모두 `dist/`에 포함
+  - 크롬 확장(선택): 저장소 `extension/` — 「크롬 확장으로 보내기」로 정리한 값을 포털 칸에 채울 때만
+
+## 6. 연동 세부 (가이드 5장)
+
+- **응답**: `{success, code, message, data}`이면 `data`를 쓰고, 실패면 `message`를 화면에 보여 준다. Core 직결(`npm run dev`)의 원래 응답도 그대로 읽는다 (`src/api/client.ts`의 `readResponse`). 서버가 꺼졌을 때와 서버 처리 중 오류를 다른 문구로 보여 준다.
+- **인증**: `<App authToken={...} />` 또는 `setAuthToken(token)`으로 토큰을 주면 `Authorization: Bearer`를 붙인다. 플랫폼이 토큰을 주는 방식은 답을 받은 뒤 연결한다.
 - **화면 전환**: 주소를 바꾸지 않고 한 화면 안에서 탭을 바꾼다 (react-router 없음, `src/routes/`). 위젯이든 `routePath` 페이지든 같은 코드로 돈다. 링크를 새 탭으로 열면 `#defer`처럼 그 탭에서 시작하고, 새로고침하면 마지막으로 보던 탭으로 돌아간다.
-- **정적 파일**: 서식 원본 PDF, 글자 인식(tesseract) 파일, pdf.js 문자표·기본 글꼴을 코드에서 `?url`로 불러와 빌드할 때 `dist/assets/`에 함께 들어간다 (외부 CDN 없음, vite 플러그인 없음). 글자 인식 언어 데이터 `kor.traineddata.gz`만 이름을 그대로 둔다 (`vite.config.ts`의 `assetFileNames`).
+- **정적 파일**: 서식 원본 PDF, 글자 인식(tesseract) 파일, pdf.js 문자표·기본 글꼴을 코드에서 `?url`로 불러와 빌드할 때 `dist/assets/`에 함께 들어간다. 글자 인식 언어 데이터 `kor.traineddata.gz`만 이름을 그대로 둔다 (`vite.config.ts`의 `assetFileNames`).
 
-## 브라우저 저장 항목 (개인정보)
+## 7. 브라우저 저장 항목 (개인정보)
 
-학생 입력값은 이 브라우저 `localStorage`에만 두고 서버에는 저장하지 않습니다(검사·답변에만 쓰고 버림). 키는 모두 `yebigun.`으로 시작하고 `src/lib/storage.ts`의 `KEYS`에만 적습니다.
+학생 입력값은 이 브라우저 `localStorage`에만 두고 서버에는 저장하지 않습니다(검사·답변에만 쓰고 버림). 병적증명서·개인사유서 PDF는 서버로 보내지 않고 브라우저 안에서 읽습니다. 키는 모두 `yebigun.`으로 시작하고 `src/lib/storage.ts`의 `KEYS`에만 적습니다.
 
 | 키 | 내용 | 개인정보 | 지우는 곳 |
 |---|---|---|---|
@@ -66,7 +95,7 @@ npm run build      :: tsc -b → vite build (dist/)
 | `yebigun.schedule`, `yebigun.dischargeYear`, `yebigun.checklist` | 학과, 전역 연도, 준비물 체크 | 없음 | 가이드 |
 | `yebigun.tab` (sessionStorage) | 마지막으로 보던 탭 | 없음 | 창을 닫으면 지워짐 |
 
-## 구조 (가이드 4.2절 권장 폴더)
+## 8. 구조 (가이드 4.2절 권장 폴더)
 
 ```
 src/
@@ -80,13 +109,23 @@ src/
 ├─ types/               공통 타입 (API 응답, 화면 저장값, CommonResponse 등)
 ├─ lib/                 화면과 무관한 로직과 테스트 (병적증명서 읽기, 서식 칸 위치, 일정 계산 등)
 ├─ data/                가이드 내용
-└─ assets/forms/        서식 원본 PDF 4개 (제출 묶음 안에 포함)
+└─ assets/forms/        서식 원본 PDF 4개
 ```
 
-## 진행 상태
+## 9. 기술 기준
 
-- [x] F1 기반: Vite 6, TypeScript 5.7 설정, ESLint, 권장 폴더 구조, CI(`syncinsight-frontend`)
-- [x] F2 TypeScript 변환: 화면 20개·로직 17개를 .tsx/.ts로 (strict, any 없음), 테스트는 Vitest
-- [x] F3 Tailwind 4: `styles.css`를 지우고 클래스로 옮김. 변환 전후 화면(PC·모바일 8개)을 캡처해 비교 — 높이 차이 7px 이하, 입력 칸 글꼴만 페이지 글꼴로 바뀜
-- [x] F4 연동: `/api/tools/yebigun-helper`, CommonResponse·Bearer, 탭 전환(react-router 제거), 정적 파일 `?url`, 저장 키 정리, 확장 주소(5174)
-- [ ] F5 확인·문서 (가이드 부록 A.1 양식)
+| 항목 | 값 |
+|---|---|
+| React / React DOM | ^18.3 |
+| TypeScript | ~5.7.2 (strict, `tsc -b`는 `npm run build`에 포함) |
+| Vite | ^6.2.0 |
+| Tailwind CSS | ^4.3 (`@tailwindcss/vite`, 설정 파일 없이 `src/index.css`의 `@theme`) |
+| 린트 / 테스트 | ESLint 9 / Vitest |
+
+스타일 규칙: 색은 `index.css`의 `@theme` 이름(`bg-primary`, `text-muted-foreground`, `border-border` 등)으로 쓰고, 여러 화면에서 같이 쓰는 모양은 `ui.ts`에 넣어 `className={ui.btn}`처럼 쓴다. 한 곳에서만 쓰는 모양은 그 자리에 Tailwind 클래스를 쓴다.
+
+## 10. 확인 결과
+
+- 제출 전 검증: 저장소 `syncinsight/TEST_RESULT.md` (FE install·build·lint)
+- 실사용 점검: 저장소 `docs/QA_CHECKLIST.md` (자동 점검 결과와 직접 확인할 항목)
+- 싱크인사이트 규격 맞추기(F1~F5) 기록: F1 기반 → F2 TypeScript → F3 Tailwind 4(변환 전후 화면 캡처 비교) → F4 Backend 연동·탭 전환·정적 파일 → F5 점검·문서
