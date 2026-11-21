@@ -1,25 +1,22 @@
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
 import ChatPanel from '../components/ChatPanel'
 import ScheduleFinder from '../components/ScheduleFinder'
 import { reserveYear } from '../lib/guide'
 import { CHECKLIST, CONTACT, DEFER, ELIGIBILITY, FAQ, TRAINING_DAY } from '../data/guide'
-import { load, save } from '../lib/storage'
+import { KEYS, load, save } from '../lib/storage'
+import { useNav } from '../routes/nav'
 import { ui } from '../ui'
 
-const CHECK_KEY = 'yebigun.checklist'
-const YEAR_KEY = 'yebigun.dischargeYear'
-
 export default function Guide() {
-  const [year, setYear] = useState(() => load<string>(YEAR_KEY, ''))
-  const [checked, setChecked] = useState(() => load<Record<string, boolean>>(CHECK_KEY, {}))
-  useEffect(() => save(CHECK_KEY, checked), [checked])
-  useEffect(() => save(YEAR_KEY, year), [year])
-  // 홈 화면 「전체 일정」 → /guide#schedule 로 오면 일정 칸으로 이동
-  const { hash } = useLocation()
+  const [year, setYear] = useState(() => load<string>(KEYS.dischargeYear, ''))
+  const [checked, setChecked] = useState(() => load<Record<string, boolean>>(KEYS.checklist, {}))
+  useEffect(() => save(KEYS.checklist, checked), [checked])
+  useEffect(() => save(KEYS.dischargeYear, year), [year])
+  // 홈 화면 「전체 일정」 → '/guide#schedule' 로 오면 일정 칸으로 이동
+  const { anchor } = useNav()
   useEffect(() => {
-    if (hash === '#schedule') setTimeout(() => document.getElementById('schedule')?.scrollIntoView({ block: 'start' }), 0)
-  }, [hash])
+    if (anchor === 'schedule') setTimeout(() => document.getElementById('schedule')?.scrollIntoView({ block: 'start' }), 0)
+  }, [anchor])
 
   const result = year ? reserveYear(year) : null
   const doneCount = CHECKLIST.filter((c) => checked[c.id]).length

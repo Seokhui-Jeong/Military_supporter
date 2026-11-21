@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { TabLink } from '../routes/NavProvider'
 import { getDepartments, getSchedule } from '../api/client'
 import { ddayLabel, deferLink, departmentOptions, fmtDate, nextTraining, noticesOf, studentNotes, upcoming, type SavedSchedule } from '../lib/schedule'
 import type { ScheduleResult, Session } from '../types'
@@ -23,7 +23,7 @@ function SessionItem({ s, showFor }: { s: Session; showFor?: boolean }) {
         {[s.time, s.place].filter(Boolean).join(' · ')}
         {s.target_note && <><br />{s.target_note}</>}
       </span>
-      {!past && <Link className={ui.btnGhost} to={deferLink(s)}>이 훈련 연기 준비</Link>}
+      {!past && <TabLink className={ui.btnGhost} to={deferLink(s)}>이 훈련 연기 준비</TabLink>}
     </li>
   )
 }

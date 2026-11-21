@@ -33,7 +33,12 @@ export const PORTAL_MAP = {
   ],
 }
 
-// 도우미 화면 주소 (여기서 보낸 값만 받는다). 배포 주소가 정해지면 추가한다.
-export const HELPER_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:4173', 'http://127.0.0.1:4173']
+// 도우미 화면 주소 (여기서 보낸 값만 받는다).
+//   5173·4173: 기존 화면(frontend/, 시연용)   5174: 싱크인사이트용 화면(syncinsight/frontend/)
+// 싱크인사이트 플랫폼 주소가 정해지면 아래 목록과 manifest.json(content_scripts의 helper-bridge.js matches)에 함께 추가한다.
+export const HELPER_ORIGINS = [
+  'http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:4173', 'http://127.0.0.1:4173',
+  'http://localhost:5174', 'http://127.0.0.1:5174',
+]
 
 export const KEEP_MINUTES = 30   // 받은 값은 30분 뒤 지운다 (브라우저를 닫아도 지워짐)

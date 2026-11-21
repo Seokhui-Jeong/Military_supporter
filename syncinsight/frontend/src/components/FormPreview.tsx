@@ -29,7 +29,7 @@ export default function FormPreview({ layout, data, title = '미리보기', miss
     setPages(null)
     setError('')
     import('../lib/forms/renderPdf')
-      .then((m) => m.renderPdfPages(`${import.meta.env.BASE_URL}forms/${layout.file}`, layout.pages))
+      .then((m) => m.renderPdfPages(layout.url, layout.pages))
       .then((p) => { if (alive) setPages(p) })
       .catch(() => { if (alive) setError('서식 원본을 불러오지 못했어요. 프론트 개발 서버(npm run dev)로 열었는지 확인하세요.') })
     return () => { alive = false }

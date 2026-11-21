@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
+import { TabLink } from '../routes/NavProvider'
 import { cx, ui } from '../ui'
 
 const MENU = [
@@ -15,12 +15,12 @@ export default function Layout({ children }: { children: ReactNode }) {
     <div className={ui.app}>
       <header className={ui.header}>
         <div className={ui.headerInner}>
-          <NavLink to="/" className={ui.brand}>학생예비군 도우미</NavLink>
+          <TabLink to="/" className={ui.brand}>학생예비군 도우미</TabLink>
           <nav className={ui.nav} aria-label="주요 메뉴">
             {MENU.map((m) => (
-              <NavLink key={m.to} to={m.to} className={({ isActive }) => cx(ui.navLink, isActive && ui.navLinkActive)}>
+              <TabLink key={m.to} to={m.to} className={({ isActive }) => cx(ui.navLink, isActive && ui.navLinkActive)}>
                 {m.label}
-              </NavLink>
+              </TabLink>
             ))}
           </nav>
         </div>

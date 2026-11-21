@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { TabLink } from '../routes/NavProvider'
 import ChatPanel, { type ChatPanelHandle } from '../components/ChatPanel'
 import ValidationReport from '../components/ValidationReport'
 import { validateForm } from '../api/client'
@@ -105,7 +105,7 @@ export default function Verify() {
                     <button type="button" className={ui.btnSmall} disabled={!f.has || busy === f.code} onClick={() => run(f.code, f.values)}>
                       {busy === f.code ? '검사 중…' : '검사하기'}
                     </button>
-                    <Link to={f.link} className={ui.link}>{f.has ? '고치러 가기' : '작성하러 가기'}</Link>
+                    <TabLink to={f.link} className={ui.link}>{f.has ? '고치러 가기' : '작성하러 가기'}</TabLink>
                   </div>
                   <ValidationReport
                     result={results[f.code] ?? null}
