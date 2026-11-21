@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 
 // 싱크인사이트 Frontend 축 (가이드 3.3절: React 18, TypeScript ~5.7, Vite 6, Node 22).
 // 지금은 기존 화면과 같은 방식으로 정적 파일을 내려준다. F4에서 `?url` import로 바꿔 이 플러그인을 없앤다.
@@ -55,6 +56,7 @@ const PDFJS_DIR = path.dirname(require.resolve('pdfjs-dist/package.json'))
 export default defineConfig({
   plugins: [
     react(),
+    tailwindcss(),
     staticFiles('tesseract', TESSERACT_FILES, (name) => require.resolve(TESSERACT_FILES[name])),
     staticFiles('forms', FORM_FILES, (name) => path.join(FORMS_DIR, name)),
     staticDir('pdfjs/cmaps', path.join(PDFJS_DIR, 'cmaps')),

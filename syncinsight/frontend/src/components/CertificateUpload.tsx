@@ -3,6 +3,7 @@ import type { ChangeEvent } from 'react'
 import { certificateSummary } from '../lib/certificate'
 import type { ApplyUpdates, Proposal as ProposalData, ResolveUpdates } from '../types'
 import Proposal from './Proposal'
+import { cx, ui } from '../ui'
 
 /**
  * 병적증명서 PDF로 복무 정보 채우기.
@@ -58,22 +59,22 @@ export default function CertificateUpload({ resolveUpdates, applyUpdates, onAskH
   const missing = proposal?.rows.filter((r) => !r.ok && ['mos', 'corps'].includes(r.key)) || []
 
   return (
-    <section className="cert-box" aria-label="병적증명서로 채우기">
-      <div className="cert-head">
+    <section className={ui.certBox} aria-label="병적증명서로 채우기">
+      <div className={ui.certHead}>
         <div>
-          <h2>병적증명서로 채우기</h2>
-          <p className="help">
+          <h2 className={ui.certTitle}>병적증명서로 채우기</h2>
+          <p className={ui.help}>
             정부24·병무청에서 발급한 병적증명서 PDF만 지원해요. 파일은 서버로 보내지 않고 이 브라우저 안에서 읽으며,
             성명·주민등록번호·주소는 읽지 않아요. (사진·스캔본은 지원하지 않아요)
           </p>
         </div>
-        <button type="button" className="btn" onClick={() => inputRef.current?.click()} disabled={status === 'busy'}>
+        <button type="button" className={cx(ui.btn, 'shrink-0')} onClick={() => inputRef.current?.click()} disabled={status === 'busy'}>
           {status === 'busy' ? '읽는 중…' : 'PDF 선택'}
         </button>
         <input ref={inputRef} type="file" accept="application/pdf,.pdf" hidden onChange={onFile} aria-label="병적증명서 PDF" />
       </div>
 
-      {message && <p className={`msg ${status === 'error' ? 'error' : status === 'done' ? 'warning' : ''}`} role="status">{message}</p>}
+      {message && <p className={cx('mt-2 text-[0.9rem]', status === 'error' ? 'text-destructive' : status === 'done' ? 'text-warning' : '')} role="status">{message}</p>}
 
       {proposal && (
         <>
@@ -84,14 +85,14 @@ export default function CertificateUpload({ resolveUpdates, applyUpdates, onAskH
             onApply={() => setApplied(applyUpdates(proposal))}
           />
           {missing.length > 0 && summary && onAskHelper && (
-            <div className="cert-ask">
-              <p className="help">
+            <div className={ui.certAsk}>
+              <p className={ui.help}>
                 {missing.map((r) => r.label).join('·')}은(는) 증명서 표기와 포털 선택지 이름이 달라 찾지 못했어요.
                 도우미에게 군번·날짜를 뺀 복무 정보만 보내 물어볼 수 있어요.
               </p>
               <button
                 type="button"
-                className="btn-small"
+                className={ui.btnSmall}
                 disabled={asked}
                 onClick={() => { onAskHelper(summary); setAsked(true) }}
               >

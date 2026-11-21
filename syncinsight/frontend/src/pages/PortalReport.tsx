@@ -11,6 +11,7 @@ import { parseAnswerUpdates } from '../lib/answerUpdates'
 import { matchMos, matchOption } from '../lib/matchOption'
 import { KEYS, load, remove, save } from '../lib/storage'
 import { digitsOnly, validatePortalReport } from '../lib/validation'
+import { ui } from '../ui'
 
 const GROUPS = [
   { title: '복무 정보', keys: ['branch', 'rank', 'reserve_type', 'discharge_type', 'mos', 'corps', 'discharge_position', 'discharge_unit', 'mil_number'] },
@@ -215,11 +216,11 @@ export default function PortalReport() {
   }
 
   return (
-    <div className="page">
-      <h1>예비군신고</h1>
+    <div>
+      <h1 className={ui.h1}>예비군신고</h1>
 
-      <section className="guide-box">
-        <button type="button" className="guide-toggle" aria-expanded={guideOpen} onClick={() => setGuideOpen((o) => !o)}>
+      <section className={ui.guideBox}>
+        <button type="button" className={ui.guideToggle} aria-expanded={guideOpen} onClick={() => setGuideOpen((o) => !o)}>
           신고 전 확인 {guideOpen ? '▲' : '▼'}
         </button>
         {guideOpen && (
@@ -236,16 +237,16 @@ export default function PortalReport() {
         )}
       </section>
 
-      {loadError && <p className="msg error box">{loadError}</p>}
+      {loadError && <p className={ui.msgBox}>{loadError}</p>}
 
-      <div className="split">
-        <section className="form-area" aria-label="예비군정보 입력">
-          {!form && !loadError && <p>입력 항목을 불러오는 중…</p>}
+      <div className={ui.split}>
+        <section className={ui.formArea} aria-label="예비군정보 입력">
+          {!form && !loadError && <p className="my-4">입력 항목을 불러오는 중…</p>}
           {form && <CertificateUpload resolveUpdates={resolveUpdates} applyUpdates={applyUpdates} onAskHelper={askHelper} />}
           {form && GROUPS.map((g) => (
             <fieldset key={g.title}>
               <legend>{g.title}</legend>
-              <div className="grid">
+              <div className={ui.grid}>
                 {g.keys.filter((k) => fieldMap[k]).map((k) => {
                   const f = fieldMap[k]
                   return (
@@ -266,10 +267,10 @@ export default function PortalReport() {
             </fieldset>
           ))}
           {form && (
-            <div className="actions">
-              <button type="button" className="btn" onClick={() => setShowAll(true)}>입력 검사</button>
+            <div className={ui.actions}>
+              <button type="button" className={ui.btn} onClick={() => setShowAll(true)}>입력 검사</button>
               {showAll && (
-                <span className={errorCount ? 'msg error' : warningCount ? 'msg warning' : 'msg ok'}>
+                <span className={errorCount ? ui.msgError : warningCount ? ui.msgWarning : ui.msgOk}>
                   {errorCount ? `고쳐야 할 항목 ${errorCount}개` : warningCount ? `확인할 항목 ${warningCount}개` : '모든 항목이 올바르게 입력됐어요.'}
                 </span>
               )}
@@ -291,23 +292,23 @@ export default function PortalReport() {
       </div>
 
       {form && (
-        <section className="summary" aria-label="포털 입력용 요약">
-          <div className="summary-head">
-            <h2>포털 입력용 요약</h2>
-            <button type="button" className="btn-small ghost" onClick={resetAll}>전체 삭제</button>
+        <section className={ui.summary} aria-label="포털 입력용 요약">
+          <div className={ui.summaryHead}>
+            <h2 className={ui.h2}>포털 입력용 요약</h2>
+            <button type="button" className={ui.btnGhost} onClick={resetAll}>전체 삭제</button>
           </div>
-          <p className="help">포털 화면 순서대로예요. 값을 복사해 포털에 붙여 넣거나 같은 항목을 고르세요. 「신고」 버튼은 직접 누르세요.</p>
+          <p className={ui.help}>포털 화면 순서대로예요. 값을 복사해 포털에 붙여 넣거나 같은 항목을 고르세요. 「신고」 버튼은 직접 누르세요.</p>
           <ExtensionSend
             values={Object.fromEntries(fields.map((f) => [f.field_key, values[f.field_key] || '']))}
             labels={Object.fromEntries(fields.map((f) => [f.field_key, displayValue(f)]))}
           />
-          <table>
+          <table className={ui.summaryTable}>
             <tbody>
               {fields.map((f) => (
                 <tr key={f.field_key}>
                   <th scope="row">{f.label}</th>
-                  <td>{displayValue(f) || <span className="empty">비어 있음</span>}</td>
-                  <td className="copy-cell"><CopyButton text={displayValue(f)} /></td>
+                  <td>{displayValue(f) || <span className={ui.empty}>비어 있음</span>}</td>
+                  <td className={ui.copyCell}><CopyButton text={displayValue(f)} /></td>
                 </tr>
               ))}
             </tbody>

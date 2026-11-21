@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { FORM_FONT, canvasMeasure, fitBox, fitLine, type Measure } from '../lib/forms/fitText'
 import { PAGE, type FormLayout, type LayoutData, type LayoutItem, type Run } from '../lib/forms/layouts'
+import { cx, ui } from '../ui'
 
 /**
  * 서식 원본 PDF를 배경으로 깔고 값을 올려 보여 준다. 「인쇄·PDF 저장」은 브라우저 인쇄 창을 연다
@@ -50,10 +51,10 @@ export default function FormPreview({ layout, data, title = '미리보기', miss
   }, [printing])
 
   const sheets = pages && (
-    <div className="form-sheets">
+    <div className={ui.formSheets}>
       {layout.pages.map((pg, i) => (
-        <div className="form-page" key={pg} style={{ fontFamily: FORM_FONT }}>
-          <img src={pages[i]} alt="" draggable="false" />
+        <div className={ui.formPage} key={pg} style={{ fontFamily: FORM_FONT }}>
+          <img className={ui.formPageImg} src={pages[i]} alt="" draggable="false" />
           {layout.items.filter((it) => it.page === pg).map((it, j) => <Item key={j} item={it} data={data} measure={measure} />)}
         </div>
       ))}
@@ -61,17 +62,17 @@ export default function FormPreview({ layout, data, title = '미리보기', miss
   )
 
   return (
-    <section className="form-preview" aria-label={title}>
-      <div className="preview-head">
-        <h2>{title}</h2>
-        <button type="button" className="btn" onClick={() => setPrinting(true)} disabled={!pages || printing}>
+    <section className={ui.formPreview} aria-label={title}>
+      <div className={ui.previewHead}>
+        <h2 className={ui.h2}>{title}</h2>
+        <button type="button" className={ui.btn} onClick={() => setPrinting(true)} disabled={!pages || printing}>
           인쇄·PDF 저장
         </button>
       </div>
-      <p className="help">인쇄 창에서 대상(프린터)을 「PDF로 저장」으로 고르면 PDF 파일로 저장돼요. 용지 A4, 여백 없음, 배율 100%로 인쇄하세요.</p>
-      {missing.length > 0 && <p className="msg warning">비어 있는 칸: {missing.join(', ')}</p>}
-      {error && <p className="msg error">{error}</p>}
-      {!pages && !error && <p className="help">서식 불러오는 중…</p>}
+      <p className={cx(ui.help, 'my-1.5')}>인쇄 창에서 대상(프린터)을 「PDF로 저장」으로 고르면 PDF 파일로 저장돼요. 용지 A4, 여백 없음, 배율 100%로 인쇄하세요.</p>
+      {missing.length > 0 && <p className={cx(ui.msgWarning, 'my-1.5')}>비어 있는 칸: {missing.join(', ')}</p>}
+      {error && <p className={cx(ui.msgError, 'my-1.5')}>{error}</p>}
+      {!pages && !error && <p className={cx(ui.help, 'my-1.5')}>서식 불러오는 중…</p>}
       {sheets}
       {printing && sheets && createPortal(<div id="print-root">{sheets}</div>, document.body)}
     </section>
@@ -89,17 +90,17 @@ function Item({ item: it, data, measure }: { item: LayoutItem; data: LayoutData;
   const box = { left: pct(it.x, PAGE.width), top: pct(it.y - lift, PAGE.height) }
 
   if (it.kind === 'cover') {
-    return <div className="fp-cover" style={{ ...box, width: pct(it.w, PAGE.width), height: pct(it.h, PAGE.height) }} />
+    return <div className={ui.fpCover} style={{ ...box, width: pct(it.w, PAGE.width), height: pct(it.h, PAGE.height) }} />
   }
   const v = it.value?.(data)
   if (!v) return null
   if (it.kind === 'sign') {
-    return <img className="fp-sign" alt="" src={String(v)} style={{ ...box, width: pct(it.w, PAGE.width), height: pct(it.h, PAGE.height) }} />
+    return <img className={ui.fpSign} alt="" src={String(v)} style={{ ...box, width: pct(it.w, PAGE.width), height: pct(it.h, PAGE.height) }} />
   }
   if (it.kind === 'box') {
     const fit = fitBox(String(v), { w: it.w ?? 0, h: it.h ?? 0, size, minSize: it.minSize, lineHeight: it.lineHeight }, measure)
     return (
-      <div className="fp-box" style={{ ...box, width: pct(it.w, PAGE.width), height: pct(it.h, PAGE.height), fontSize: cq(fit.size), lineHeight: it.lineHeight }}>
+      <div className={ui.fpBox} style={{ ...box, width: pct(it.w, PAGE.width), height: pct(it.h, PAGE.height), fontSize: cq(fit.size), lineHeight: it.lineHeight }}>
         {fit.lines.map((line, i) => <div key={i}>{line || ' '}</div>)}
       </div>
     )
@@ -107,7 +108,7 @@ function Item({ item: it, data, measure }: { item: LayoutItem; data: LayoutData;
   // text: 문자열 하나 또는 [[글자, 크기], …]
   const parts: Run[] = Array.isArray(v) ? v : [[String(v), fitLine(String(v), it.maxW, size, measure)]]
   return (
-    <div className="fp-text" style={{ ...box, transform: it.align === 'right' ? 'translateX(-100%)' : undefined }}>
+    <div className={ui.fpText} style={{ ...box, transform: it.align === 'right' ? 'translateX(-100%)' : undefined }}>
       {parts.map(([t, size], i) => <span key={i} style={{ fontSize: cq(size) }}>{t}</span>)}
     </div>
   )
@@ -174,8 +175,9 @@ export function SignaturePad({ value, onChange }: { value: string; onChange: (da
   }
 
   return (
-    <div className="sign-pad">
+    <div>
       <canvas
+        className={ui.signCanvas}
         ref={ref}
         aria-label="서명 그리기"
         onPointerDown={down}
@@ -183,9 +185,9 @@ export function SignaturePad({ value, onChange }: { value: string; onChange: (da
         onPointerUp={up}
         onPointerLeave={up}
       />
-      <div className="sign-actions">
-        <span className="help">손가락이나 마우스로 서명하세요. 서명은 저장하지 않아요.</span>
-        <button type="button" className="btn-small ghost" onClick={clear}>지우기</button>
+      <div className={ui.signActions}>
+        <span className={ui.help}>손가락이나 마우스로 서명하세요. 서명은 저장하지 않아요.</span>
+        <button type="button" className={ui.btnGhost} onClick={clear}>지우기</button>
       </div>
     </div>
   )

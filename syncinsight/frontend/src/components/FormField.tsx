@@ -1,5 +1,6 @@
 import type { ChangeEvent, ReactElement } from 'react'
 import type { CodeOption, FormField as Field } from '../types'
+import { cx, ui } from '../ui'
 
 interface Props {
   field: Field
@@ -49,15 +50,15 @@ export default function FormField({ field, value, onChange, onBlur, options, dis
   }
 
   return (
-    <div className={`field ${error ? 'has-error' : ''} ${warning && !error ? 'has-warning' : ''}`}>
+    <div className={cx(ui.field, error ? ui.fieldError : warning && ui.fieldWarning)}>
       <label htmlFor={id}>
         {field.label}
-        {field.required && <span className="req" aria-label="필수"> *</span>}
+        {field.required && <span className={ui.req} aria-label="필수"> *</span>}
       </label>
       {control}
-      {field.help_text && <p className="help">{field.help_text}</p>}
-      {error && <p className="msg error">{error}</p>}
-      {!error && warning && <p className="msg warning">{warning}</p>}
+      {field.help_text && <p className={ui.help}>{field.help_text}</p>}
+      {error && <p className={ui.msgError}>{error}</p>}
+      {!error && warning && <p className={ui.msgWarning}>{warning}</p>}
     </div>
   )
 }

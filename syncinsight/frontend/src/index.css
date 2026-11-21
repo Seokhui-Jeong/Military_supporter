@@ -1,0 +1,34 @@
+/* Tailwind 4 (가이드 3.3절 권장). 화면 클래스 묶음은 src/ui.ts */
+@import "tailwindcss";
+
+/* 색·글꼴 토큰: 싱크인사이트 플랫폼 토큰 이름(bg-background, text-foreground, border-border, bg-primary …)과 같게 둔다.
+   플랫폼에 합치면 플랫폼 값이 쓰인다. warning·success·destructive-soft·placeholder는 이 도구에서 더한 것 */
+@theme {
+  --color-background: #f4f6f3;
+  --color-foreground: #1d2421;
+  --color-card: #ffffff;
+  --color-muted: #f0f2f0;
+  --color-muted-foreground: #5d6963;
+  --color-border: #d7ddd8;
+  --color-primary: #2f5d50;          /* 군복 계열의 짙은 녹색 */
+  --color-primary-foreground: #ffffff;
+  --color-accent: #e3ece8;
+  --color-accent-foreground: #2f5d50;
+  --color-destructive: #b42318;
+  --color-destructive-soft: #fdecea;
+  --color-warning: #9a5b00;
+  --color-warning-soft: #fff4e0;
+  --color-success: #1d7a46;
+  --color-ring: #8fb8a8;
+  --color-placeholder: #a0a8a3;
+  --font-sans: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+
+/* 서식 인쇄: 인쇄 창에는 body 바로 아래 #print-root(서식 사본)만 보인다 (components/FormPreview.tsx).
+   body 바로 아래를 가려야 해서 여기만 전역 규칙으로 둔다 */
+#print-root { display: none; }
+@media print {
+  @page { size: A4; margin: 0; }
+  body > *:not(#print-root) { display: none !important; }
+  #print-root { display: block; }
+}

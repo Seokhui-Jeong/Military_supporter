@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ui } from '../ui'
 
 export default function CopyButton({ text, label = '복사' }: { text: string; label?: string }) {
   const [done, setDone] = useState(false)
@@ -12,7 +13,7 @@ export default function CopyButton({ text, label = '복사' }: { text: string; l
     }
   }
   return (
-    <button type="button" className="btn-small" onClick={copy} disabled={!text}>
+    <button type="button" className={ui.btnSmall} onClick={copy} disabled={!text}>
       {done ? '복사됨' : label}
     </button>
   )
