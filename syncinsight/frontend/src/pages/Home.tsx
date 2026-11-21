@@ -4,6 +4,7 @@ import { getSchedule } from '../api/client'
 import { ddayLabel, deferLink, fmtDate, nextTraining, type SavedSchedule } from '../lib/schedule'
 import type { ScheduleResult } from '../types'
 import { KEYS, load } from '../lib/storage'
+import { ui } from '../ui'
 
 const TASKS = [
   { to: '/report', no: '①', title: '예비군신고', desc: '포털 예비군신고 13개 항목을 미리 정리하고 검사해요.', ready: true },
@@ -25,8 +26,8 @@ function NextTraining() {
 
   if (!saved?.department) {
     return (
-      <section className="next-training">
-        <strong>내 학과 다음 훈련일</strong>
+      <section className={ui.nextTraining}>
+        <strong className={ui.nextTitle}>내 학과 다음 훈련일</strong>
         <span>가이드에서 학과를 고르면 여기에 다음 훈련일과 D-day가 나와요.</span>
         <Link to="/guide#schedule">학과 고르기 →</Link>
       </section>
@@ -36,8 +37,8 @@ function NextTraining() {
   const next = nextTraining(result)
   const s = next && 'session' in next ? next.session : undefined
   return (
-    <section className="next-training">
-      <strong>{saved.department} 다음 훈련 {s && <span className={`dday${s.days_left === 0 ? ' late' : ''}`}>{ddayLabel(s.days_left)}</span>}</strong>
+    <section className={ui.nextTraining}>
+      <strong className={ui.nextTitle}>{saved.department} 다음 훈련 {s && <span className={s.days_left === 0 ? ui.ddayLate : ui.dday}>{ddayLabel(s.days_left)}</span>}</strong>
       {loading && <span>일정을 불러오는 중…</span>}
       {error && <span>일정을 불러오지 못했어요. {error}</span>}
       {result && !next && <span>학과 일정을 찾지 못했어요. 가이드에서 학과를 다시 골라 주세요.</span>}
@@ -49,7 +50,7 @@ function NextTraining() {
       )}
       {next?.kind === 'none' && <span>{result?.year}년 학과 훈련은 모두 지났어요{next.last ? ` (마지막 ${fmtDate(next.last)})` : ''}. 다음 해 일정은 공지 후 반영돼요.</span>}
       {next?.kind === 'nodata' && <span>{next.requestedYear}년 공지에 아직 일정이 없어요. 공지가 올라오면 반영돼요.</span>}
-      <span className="next-links">
+      <span className={ui.nextLinks}>
         {s && <Link to={deferLink(s)}>이 훈련 연기 준비 →</Link>}
         <Link to="/guide#schedule">전체 일정 →</Link>
       </span>
@@ -59,23 +60,23 @@ function NextTraining() {
 
 export default function Home() {
   return (
-    <div className="home">
-      <section className="hero">
-        <h1>무엇을 도와드릴까요?</h1>
-        <p>충남대학교 학생예비군 신고와 훈련 연기 서류를 준비해요.</p>
+    <div>
+      <section>
+        <h1 className={ui.h1}>무엇을 도와드릴까요?</h1>
+        <p className={ui.heroText}>충남대학교 학생예비군 신고와 훈련 연기 서류를 준비해요.</p>
       </section>
       <NextTraining />
-      <div className="cards">
+      <div className={ui.cards}>
         {TASKS.map((t) => (
-          <Link key={t.to} to={t.to} className="card">
-            <span className="card-no">{t.no}</span>
-            <strong>{t.title}</strong>
-            <span>{t.desc}</span>
-            {!t.ready && <span className="badge">준비 중</span>}
+          <Link key={t.to} to={t.to} className={ui.card}>
+            <span className={ui.cardNo}>{t.no}</span>
+            <strong className={ui.cardTitle}>{t.title}</strong>
+            <span className={ui.cardText}>{t.desc}</span>
+            {!t.ready && <span className={ui.badge}>준비 중</span>}
           </Link>
         ))}
       </div>
-      <Link to="/guide" className="guide-link">처음이라면: 학생예비군 가이드·문답 →</Link>
+      <Link to="/guide" className={ui.link}>처음이라면: 학생예비군 가이드·문답 →</Link>
     </div>
   )
 }

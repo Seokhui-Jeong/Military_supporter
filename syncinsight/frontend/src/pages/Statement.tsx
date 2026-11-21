@@ -10,6 +10,7 @@ import { STATEMENT_LAYOUT, toLayoutData } from '../lib/forms/layouts'
 import { profileErrors, todayIso, useProfile, type ProfileKey } from '../lib/profile'
 import type { ApplyUpdates, ResolveUpdates, StatementForm, ValidationResult, W5H1Key } from '../types'
 import { KEYS, load, remove, save } from '../lib/storage'
+import { cx, ui } from '../ui'
 
 const PROFILE_KEYS: ProfileKey[] = ['name', 'birth_date', 'email', 'phone']
 const PROFILE_LABELS: Partial<Record<ProfileKey, string>> = { name: '성명', birth_date: '생년월일', email: 'E-mail', phone: '휴대폰번호' }
@@ -96,37 +97,37 @@ export default function Statement() {
   const pErr = profileErrors(profile, PROFILE_KEYS)
 
   return (
-    <div className="page">
-      <h1>개인사유서</h1>
-      <section className="guide-box">
+    <div>
+      <h1 className={ui.h1}>개인사유서</h1>
+      <section className={ui.guideBox}>
         <ul>
           <li>개인사유서는 「기타 부득이한 사유」로 연기를 신청할 때 내는 <strong>보조 서류</strong>예요. 이것만으로 연기가 인정되지 않을 수 있어요.</li>
           <li>사실을 증명할 서류(초청장, 발표 일정표, 재직·참가 확인서 등)를 함께 준비하세요.</li>
-          <li>학교 기본훈련은 예비군홈페이지(yebigun1.mil.kr) 연기신청에 첨부해요. 연기 마감·필요 서류는 <Link to="/defer" className="guide-link">연기신청서</Link> 화면에서 확인하세요.</li>
+          <li>학교 기본훈련은 예비군홈페이지(yebigun1.mil.kr) 연기신청에 첨부해요. 연기 마감·필요 서류는 <Link to="/defer" className={ui.link}>연기신청서</Link> 화면에서 확인하세요.</li>
         </ul>
       </section>
 
-      <div className="split">
-        <section className="form-area" aria-label="개인사유서 작성">
+      <div className={ui.split}>
+        <section className={ui.formArea} aria-label="개인사유서 작성">
           <ProfileFields profile={profile} setField={setField} keys={PROFILE_KEYS} required={PROFILE_KEYS} onClear={clearProfile} />
 
           <fieldset>
             <legend>개인 사유 내용 (6하원칙)</legend>
-            <p className="help">아는 만큼 적고 「도우미에게 초안 요청」을 누르면 도우미가 문장으로 만들어 줘요. 이름·연락처는 보내지 않아요.</p>
-            <div className="w5h1">
+            <p className={ui.help}>아는 만큼 적고 「도우미에게 초안 요청」을 누르면 도우미가 문장으로 만들어 줘요. 이름·연락처는 보내지 않아요.</p>
+            <div className={ui.w5h1}>
               {W5H1.map((x) => (
-                <div className="field" key={x.key}>
+                <div className={ui.field} key={x.key}>
                   <label htmlFor={`w-${x.key}`}>{x.label}</label>
                   <input id={`w-${x.key}`} value={w[x.key] || ''} placeholder={x.placeholder} onChange={(e) => setW(x.key, e.target.value)} autoComplete="off" />
                 </div>
               ))}
             </div>
-            <div className="actions">
-              <button type="button" className="btn-small" onClick={askDraft} disabled={filled.length < 2}>도우미에게 초안 요청</button>
-              <span className="help">{filled.length < 2 ? '두 칸 이상 적어 주세요.' : `${filled.length}개 항목을 보내요.`}</span>
+            <div className={ui.actions}>
+              <button type="button" className={ui.btnSmall} onClick={askDraft} disabled={filled.length < 2}>도우미에게 초안 요청</button>
+              <span className={ui.help}>{filled.length < 2 ? '두 칸 이상 적어 주세요.' : `${filled.length}개 항목을 보내요.`}</span>
             </div>
-            <div className="field" style={{ marginTop: 12 }}>
-              <label htmlFor="reason_text">사유 내용 <span className="req" aria-label="필수">*</span></label>
+            <div className={cx(ui.field, 'mt-3')}>
+              <label htmlFor="reason_text">사유 내용 <span className={ui.req} aria-label="필수">*</span></label>
               <textarea
                 id="reason_text"
                 rows={7}
@@ -135,34 +136,34 @@ export default function Statement() {
                 placeholder="본인은 2026년 11월 20일(목) 14시 서울 코엑스에서 열리는 … 이에 예비군 훈련 연기를 요청드립니다."
                 onChange={(e) => set('reason_text', e.target.value)}
               />
-              <p className="counter">{form.reason_text.length} / {MAX_REASON}자</p>
+              <p className={ui.counter}>{form.reason_text.length} / {MAX_REASON}자</p>
             </div>
-            <button type="button" className="btn-small ghost" onClick={askReview} disabled={form.reason_text.trim().length < 10}>도우미에게 문장 검토 요청</button>
+            <button type="button" className={ui.btnGhost} onClick={askReview} disabled={form.reason_text.trim().length < 10}>도우미에게 문장 검토 요청</button>
           </fieldset>
 
           <fieldset>
             <legend>작성일·서명</legend>
-            <div className="grid">
-              <div className="field">
+            <div className={ui.grid}>
+              <div className={ui.field}>
                 <label htmlFor="write_date">작성일</label>
                 <input id="write_date" type="date" value={writeDate} onChange={(e) => setWriteDate(e.target.value || todayIso())} />
-                <p className="help">오늘 날짜가 자동으로 들어가요.</p>
+                <p className={ui.help}>오늘 날짜가 자동으로 들어가요.</p>
               </div>
             </div>
-            <div className="field" style={{ marginTop: 12 }}>
+            <div className={cx(ui.field, 'mt-3')}>
               <label>서명 (선택)</label>
               <SignaturePad value={signature} onChange={setSignature} />
-              <p className="help">비워 두면 출력한 뒤 직접 서명하거나 도장을 찍으면 돼요.</p>
+              <p className={ui.help}>비워 두면 출력한 뒤 직접 서명하거나 도장을 찍으면 돼요.</p>
             </div>
           </fieldset>
 
-          <div className="actions">
-            <button type="button" className="btn" onClick={check} disabled={checking}>{checking ? '검사 중…' : '입력 검사'}</button>
-            <button type="button" className="btn-small ghost" onClick={resetAll}>사유·서명 지우기</button>
+          <div className={ui.actions}>
+            <button type="button" className={ui.btn} onClick={check} disabled={checking}>{checking ? '검사 중…' : '입력 검사'}</button>
+            <button type="button" className={ui.btnGhost} onClick={resetAll}>사유·서명 지우기</button>
           </div>
-          <p className="help">검사할 때 입력값을 서버로 보내 검사만 하고 저장하지 않아요.</p>
-          {Object.keys(pErr).length > 0 && <p className="msg error">내 정보 형식을 확인하세요: {Object.values(pErr).join(' ')}</p>}
-          {checkError && <p className="msg error">{checkError}</p>}
+          <p className={ui.help}>검사할 때 입력값을 서버로 보내 검사만 하고 저장하지 않아요.</p>
+          {Object.keys(pErr).length > 0 && <p className={ui.msgError}>내 정보 형식을 확인하세요: {Object.values(pErr).join(' ')}</p>}
+          {checkError && <p className={ui.msgError}>{checkError}</p>}
           <ValidationReport result={result} onAiCheck={form.reason_text.trim() ? askReview : undefined} />
         </section>
 

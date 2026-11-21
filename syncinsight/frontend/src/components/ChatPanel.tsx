@@ -4,6 +4,7 @@ import { sendChat } from '../api/client'
 import Proposal from './Proposal'
 import { KEYS, load, remove, save } from '../lib/storage'
 import { looksLikeSensitiveNumber } from '../lib/validation'
+import { cx, ui } from '../ui'
 
 const MAX_HISTORY = 30
 
@@ -109,49 +110,50 @@ const ChatPanel = forwardRef<ChatPanelHandle, Props>(function ChatPanel(
   }
 
   return (
-    <section className="chat" aria-label={title}>
-      <div className="chat-head">
-        <h2>{title}</h2>
-        <button type="button" className="btn-small ghost" onClick={clear} disabled={!messages.length}>대화 지우기</button>
+    <section className={ui.chat} aria-label={title}>
+      <div className={ui.chatHead}>
+        <h2 className={ui.h2}>{title}</h2>
+        <button type="button" className={ui.btnGhost} onClick={clear} disabled={!messages.length}>대화 지우기</button>
       </div>
-      <div className="chat-list" ref={listRef}>
+      <div className={ui.chatList} ref={listRef}>
         {messages.length === 0 && (
-          <div className="chat-empty">
+          <div className={ui.chatEmpty}>
             <p>{emptyText || '궁금한 점을 편하게 물어보세요.'}</p>
             {examples.map((ex) => (
-              <button key={ex} type="button" className="chip" onClick={() => send(ex)}>{ex}</button>
+              <button key={ex} type="button" className={ui.chip} onClick={() => send(ex)}>{ex}</button>
             ))}
           </div>
         )}
         {messages.map((m, i) => (
-          <div key={i} className={`bubble ${m.role} ${m.failed ? 'failed' : ''}`}>
+          <div key={i} className={cx(ui.bubble, m.failed ? ui.bubbleFailed : m.role === 'user' ? ui.bubbleUser : ui.bubbleAssistant)}>
             {m.content}
-            {m.tools && m.tools.length > 0 && <span className="tools">조회: {m.tools.join(', ')}</span>}
+            {m.tools && m.tools.length > 0 && <span className={ui.tools}>조회: {m.tools.join(', ')}</span>}
             {m.proposal && m.proposal.rows.length > 0 && (
               <Proposal proposal={m.proposal} applied={m.applied} onApply={() => apply(i)} />
             )}
           </div>
         ))}
-        {busy && <div className="bubble assistant typing">찾는 중…</div>}
+        {busy && <div className={cx(ui.bubble, ui.bubbleTyping)}>찾는 중…</div>}
       </div>
-      {notice && <p className="msg warning chat-notice">{notice}</p>}
+      {notice && <p className={ui.msgWarning}>{notice}</p>}
       <form
-        className="chat-input"
+        className={ui.chatInput}
         onSubmit={(e) => {
           e.preventDefault()
           send(input)
         }}
       >
         <input
+          className={ui.chatInputBox}
           id={`chat-${mode}`}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder={placeholder || '질문을 입력하세요'}
           autoComplete="off"
         />
-        <button type="submit" className="btn" disabled={busy || !input.trim()}>보내기</button>
+        <button type="submit" className={ui.btn} disabled={busy || !input.trim()}>보내기</button>
       </form>
-      <p className="help">군번·주민등록번호는 보내지 마세요. 대화는 이 브라우저에만 저장돼요.</p>
+      <p className={ui.help}>군번·주민등록번호는 보내지 마세요. 대화는 이 브라우저에만 저장돼요.</p>
     </section>
   )
 })

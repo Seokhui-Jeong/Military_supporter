@@ -4,6 +4,7 @@ import { getDepartments, getSchedule } from '../api/client'
 import { ddayLabel, deferLink, departmentOptions, fmtDate, nextTraining, noticesOf, studentNotes, upcoming, type SavedSchedule } from '../lib/schedule'
 import type { ScheduleResult, Session } from '../types'
 import { KEYS, load, remove, save } from '../lib/storage'
+import { cx, ui } from '../ui'
 
 type GradKey = '' | 'false' | 'true'
 const GRAD: Record<GradKey, boolean | null> = { '': null, false: false, true: true }
@@ -13,16 +14,16 @@ const gradKeyOf = (g: boolean | null | undefined): GradKey => (g === true ? 'tru
 function SessionItem({ s, showFor }: { s: Session; showFor?: boolean }) {
   const past = s.days_left < 0
   return (
-    <li className={`sched-item${past ? ' past' : ''}`}>
-      <span className="sched-date">{fmtDate(s)}</span>
+    <li className={past ? ui.schedItemPast : ui.schedItem}>
+      <span className={ui.schedDate}>{fmtDate(s)}</span>
       <span>{s.round}</span>
-      {showFor && s.for && <span className="sched-for">{s.for}</span>}
-      <span className={`dday${past ? ' past' : ''}`}>{ddayLabel(s.days_left)}</span>
-      <span className="sched-meta">
+      {showFor && s.for && <span className={ui.schedFor}>{s.for}</span>}
+      <span className={cx('ml-auto', past ? ui.ddayPast : ui.dday)}>{ddayLabel(s.days_left)}</span>
+      <span className={ui.schedMeta}>
         {[s.time, s.place].filter(Boolean).join(' · ')}
         {s.target_note && <><br />{s.target_note}</>}
       </span>
-      {!past && <Link className="btn-small ghost" to={deferLink(s)}>이 훈련 연기 준비</Link>}
+      {!past && <Link className={ui.btnGhost} to={deferLink(s)}>이 훈련 연기 준비</Link>}
     </li>
   )
 }
@@ -80,10 +81,10 @@ export default function ScheduleFinder() {
   const commonLeft = upcoming(commonSessions).length > 0
 
   return (
-    <section className="panel" id="schedule">
-      <h2>내 학과 훈련 일정</h2>
-      <form className="sched-form" onSubmit={(e) => { e.preventDefault(); search(query) }}>
-        <div className="field">
+    <section className={ui.panel} id="schedule">
+      <h2 className={ui.h2}>내 학과 훈련 일정</h2>
+      <form className={ui.schedForm} onSubmit={(e) => { e.preventDefault(); search(query) }}>
+        <div className={cx(ui.field, 'flex-[1_1_200px]')}>
           <label htmlFor="sched-dept">학과</label>
           <input id="sched-dept" list="sched-dept-list" value={query} placeholder="예: 컴퓨터융합학부, 국문과"
             autoComplete="off" onChange={(e) => setQuery(e.target.value)} />
@@ -91,7 +92,7 @@ export default function ScheduleFinder() {
             {options.map((o) => <option key={o.name} value={o.name}>{o.hint}</option>)}
           </datalist>
         </div>
-        <div className="field">
+        <div className={cx(ui.field, 'flex-[0_1_140px]')}>
           <label htmlFor="sched-grad">과정</label>
           <select id="sched-grad" value={grad} onChange={(e) => setGrad(e.target.value as GradKey)}>
             <option value="">모름·둘 다</option>
@@ -99,17 +100,17 @@ export default function ScheduleFinder() {
             <option value="true">대학원</option>
           </select>
         </div>
-        <button type="submit" className="btn" disabled={loading || !query.trim()}>{loading ? '찾는 중…' : '일정 보기'}</button>
+        <button type="submit" className={ui.btn} disabled={loading || !query.trim()}>{loading ? '찾는 중…' : '일정 보기'}</button>
       </form>
-      <p className="help">학과 이름은 줄임말(「국문과」)도 돼요. 고른 학과는 이 브라우저에만 저장돼 홈 화면에 다음 훈련일이 나와요.</p>
-      {error && <p className="msg error">{error}</p>}
+      <p className={ui.help}>학과 이름은 줄임말(「국문과」)도 돼요. 고른 학과는 이 브라우저에만 저장돼 홈 화면에 다음 훈련일이 나와요.</p>
+      {error && <p className={ui.msgError}>{error}</p>}
 
       {result?.ambiguous && (
-        <div className="info-card warn">
+        <div className={ui.infoCardWarn}>
           <p>어느 학과인가요?</p>
-          <div className="sched-chips">
+          <div className={ui.schedChips}>
             {(result.candidates ?? []).map((c) => (
-              <button key={`${c.name}-${c.for}`} type="button" className="chip" onClick={() => choose(c.name, c.for)}>
+              <button key={`${c.name}-${c.for}`} type="button" className={ui.chip} onClick={() => choose(c.name, c.for)}>
                 {c.name} <small>({c.college} · {c.for})</small>
               </button>
             ))}
@@ -117,55 +118,55 @@ export default function ScheduleFinder() {
         </div>
       )}
       {result?.found === false && (
-        <div className="info-card bad">
+        <div className={ui.infoCardBad}>
           <p>「{result.query}」 학과를 찾지 못했어요. 이 중에 있나요?</p>
-          <div className="sched-chips">
-            {(result.similar ?? []).map((n) => <button key={n} type="button" className="chip" onClick={() => choose(n)}>{n}</button>)}
+          <div className={ui.schedChips}>
+            {(result.similar ?? []).map((n) => <button key={n} type="button" className={ui.chip} onClick={() => choose(n)}>{n}</button>)}
           </div>
         </div>
       )}
 
       {dept && (
-        <div className="sched-result">
-          <p className="sched-head">
-            <strong>{dept.name}</strong> <span>{dept.college} · {dept.for.join('·')} · {result.year}년</span>
-            <button type="button" className="btn-small ghost" onClick={clear}>학과 지우기</button>
+        <div>
+          <p className={ui.schedHead}>
+            <strong>{dept.name}</strong> <span className={ui.schedHeadMeta}>{dept.college} · {dept.for.join('·')} · {result.year}년</span>
+            <button type="button" className={cx(ui.btnGhost, 'ml-auto')} onClick={clear}>학과 지우기</button>
           </p>
           {next?.kind === 'nodata' && (
-            <p className="info-card warn">{next.requestedYear}년 공지에는 아직 이 학과 일정이 없어요. 아래는 {next.year}년 일정(참고용)이에요. 공지가 올라오면 반영돼요.</p>
+            <p className={ui.infoCardWarn}>{next.requestedYear}년 공지에는 아직 이 학과 일정이 없어요. 아래는 {next.year}년 일정(참고용)이에요. 공지가 올라오면 반영돼요.</p>
           )}
           {next?.kind === 'none' && (
-            <p className="info-card">{result.year}년 학과 훈련은 모두 지났어요. 다음 해 일정은 공지가 올라오면 반영돼요.</p>
+            <p className={ui.infoCard}>{result.year}년 학과 훈련은 모두 지났어요. 다음 해 일정은 공지가 올라오면 반영돼요.</p>
           )}
           {next?.kind === 'common' && (
-            <p className="info-card">학과 일정은 지났어요. 참석하지 못했다면 아래 「학과 구분 없는 회차」를 확인하세요.</p>
+            <p className={ui.infoCard}>학과 일정은 지났어요. 참석하지 못했다면 아래 「학과 구분 없는 회차」를 확인하세요.</p>
           )}
 
-          <h3 className="sched-sub">학과 일정</h3>
+          <h3 className={ui.schedSub}>학과 일정</h3>
           {sessions.length
-            ? <ul className="sched-list">{sessions.map((s) => <SessionItem key={`${s.date}-${s.for}-${s.round}`} s={s} showFor={showFor} />)}</ul>
-            : <p className="help">이 학과에 배정된 일정이 없어요.</p>}
+            ? <ul className={ui.schedList}>{sessions.map((s) => <SessionItem key={`${s.date}-${s.for}-${s.round}`} s={s} showFor={showFor} />)}</ul>
+            : <p className={ui.help}>이 학과에 배정된 일정이 없어요.</p>}
 
           {commonSessions.length > 0 && (commonLeft ? (
             <>
-              <h3 className="sched-sub">학과 구분 없는 회차 (학과 일정에 못 갔다면)</h3>
-              <ul className="sched-list">{commonSessions.map((s) => <SessionItem key={`${s.date}-${s.round}`} s={s} />)}</ul>
+              <h3 className={ui.schedSub}>학과 구분 없는 회차 (학과 일정에 못 갔다면)</h3>
+              <ul className={ui.schedList}>{commonSessions.map((s) => <SessionItem key={`${s.date}-${s.round}`} s={s} />)}</ul>
             </>
           ) : (
-            <details className="faq">
+            <details className={ui.faq}>
               <summary>학과 구분 없는 회차 {commonSessions.length}개 (모두 지남)</summary>
-              <ul className="sched-list">{commonSessions.map((s) => <SessionItem key={`${s.date}-${s.round}`} s={s} />)}</ul>
+              <ul className={ui.schedList}>{commonSessions.map((s) => <SessionItem key={`${s.date}-${s.round}`} s={s} />)}</ul>
             </details>
           ))}
           {mobilization.length > 0 && (
-            <details className="faq">
+            <details className={ui.faq}>
               <summary>3214 동원훈련 (병무청이 지정한 사람만)</summary>
-              <ul className="sched-list">{mobilization.map((s) => <SessionItem key={`${s.date}-${s.round}`} s={s} />)}</ul>
+              <ul className={ui.schedList}>{mobilization.map((s) => <SessionItem key={`${s.date}-${s.round}`} s={s} />)}</ul>
             </details>
           )}
 
-          <ul className="sched-notes">{studentNotes(result.notes).map((n) => <li key={n}>{n}</li>)}</ul>
-          <p className="help">
+          <ul className={ui.schedNotes}>{studentNotes(result.notes).map((n) => <li key={n}>{n}</li>)}</ul>
+          <p className={ui.help}>
             근거: {noticesOf(result).map((n) => `${n.title}${n.date ? ` (${n.date} 게시)` : ''}`).join(', ') || '충남대학교 예비군연대 공지'}
           </p>
         </div>

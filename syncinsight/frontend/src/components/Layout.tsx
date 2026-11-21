@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
+import { cx, ui } from '../ui'
 
 const MENU = [
   { to: '/report', label: '예비군신고' },
@@ -11,21 +12,21 @@ const MENU = [
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <div className="app">
-      <header className="header">
-        <div className="header-inner">
-          <NavLink to="/" className="brand">학생예비군 도우미</NavLink>
-          <nav className="nav" aria-label="주요 메뉴">
+    <div className={ui.app}>
+      <header className={ui.header}>
+        <div className={ui.headerInner}>
+          <NavLink to="/" className={ui.brand}>학생예비군 도우미</NavLink>
+          <nav className={ui.nav} aria-label="주요 메뉴">
             {MENU.map((m) => (
-              <NavLink key={m.to} to={m.to} className={({ isActive }) => (isActive ? 'active' : undefined)}>
+              <NavLink key={m.to} to={m.to} className={({ isActive }) => cx(ui.navLink, isActive && ui.navLinkActive)}>
                 {m.label}
               </NavLink>
             ))}
           </nav>
         </div>
       </header>
-      <main className="main">{children}</main>
-      <footer className="footer">
+      <main className={ui.main}>{children}</main>
+      <footer className={ui.footer}>
         공식 서비스가 아니며, 최종 확인은 전자통지서·예비군홈페이지(yebigun1.mil.kr)에서 하세요.
         문의: 충남대학교 예비군연대 042-821-6121
       </footer>

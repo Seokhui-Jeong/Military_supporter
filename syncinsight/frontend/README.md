@@ -12,7 +12,13 @@
 | Vite | ^6.2.0 |
 | Node.js / 패키지 매니저 | 22.x LTS / npm (`package-lock.json`만) |
 | 린트 | ESLint 9 (`npm run lint`) |
-| Tailwind CSS | ^4.0 권장 → F3에서 적용 예정 |
+| Tailwind CSS | ^4.3 (`@tailwindcss/vite`, 설정 파일 없이 `src/index.css`의 `@theme`) |
+
+## 스타일 규칙
+
+- 색은 `index.css`의 `@theme` 이름으로 쓴다 (`bg-primary`, `text-muted-foreground`, `border-border` 등). 새 색은 거기에 추가.
+- 여러 화면에서 같이 쓰는 모양은 `ui.ts`에 넣고 `className={ui.btn}`처럼 쓴다. 조건부 클래스는 `cx(ui.field, err && ui.fieldError)`.
+- 한 곳에서만 쓰는 모양은 그 자리에 Tailwind 클래스를 바로 쓴다.
 
 ## 실행
 
@@ -37,6 +43,8 @@ npm run build      :: tsc -b → vite build (dist/)
 ```
 src/
 ├─ main.tsx, App.tsx    시작점
+├─ index.css            Tailwind 불러오기, 색·글꼴(@theme), 인쇄 규칙
+├─ ui.ts                화면에서 같이 쓰는 클래스 묶음(ui.btn, ui.panel 등)과 cx()
 ├─ routes/              화면 경로 (F4에서 한 화면 안 탭 전환으로)
 ├─ pages/               Home, PortalReport, Defer, Statement, Verify, Guide, Placeholder
 ├─ components/          Layout, ChatPanel, FormPreview, ScheduleFinder 등
@@ -51,6 +59,6 @@ src/
 
 - [x] F1 기반: Vite 6, TypeScript 5.7 설정, ESLint, 권장 폴더 구조, CI(`syncinsight-frontend`)
 - [x] F2 TypeScript 변환: 화면 20개·로직 17개를 .tsx/.ts로 (strict, any 없음), 테스트는 Vitest
-- [ ] F3 Tailwind 4
+- [x] F3 Tailwind 4: `styles.css`를 지우고 클래스로 옮김. 변환 전후 화면(PC·모바일 8개)을 캡처해 비교 — 높이 차이 7px 이하, 입력 칸 글꼴만 페이지 글꼴로 바뀜
 - [ ] F4 연동 (Backend 경유, CommonResponse, 탭 전환, 정적 파일 `?url`)
 - [ ] F5 확인·문서 (가이드 부록 A.1 양식)

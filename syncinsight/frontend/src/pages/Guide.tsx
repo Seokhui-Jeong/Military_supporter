@@ -5,6 +5,7 @@ import ScheduleFinder from '../components/ScheduleFinder'
 import { reserveYear } from '../lib/guide'
 import { CHECKLIST, CONTACT, DEFER, ELIGIBILITY, FAQ, TRAINING_DAY } from '../data/guide'
 import { load, save } from '../lib/storage'
+import { ui } from '../ui'
 
 const CHECK_KEY = 'yebigun.checklist'
 const YEAR_KEY = 'yebigun.dischargeYear'
@@ -24,32 +25,32 @@ export default function Guide() {
   const doneCount = CHECKLIST.filter((c) => checked[c.id]).length
 
   return (
-    <div className="page">
-      <h1>학생예비군 가이드</h1>
-      <div className="split">
-        <div className="guide-content">
+    <div>
+      <h1 className={ui.h1}>학생예비군 가이드</h1>
+      <div className={ui.split}>
+        <div className={ui.guideContent}>
           <ScheduleFinder />
 
-          <section className="panel">
-            <h2>내 연차 계산</h2>
-            <div className="year-row">
+          <section className={ui.panel}>
+            <h2 className={ui.h2}>내 연차 계산</h2>
+            <div className={ui.yearRow}>
               <label htmlFor="discharge-year">전역(소집해제) 연도</label>
-              <input id="discharge-year" type="number" inputMode="numeric" min="1950" placeholder="예: 2024"
+              <input className={ui.yearInput} id="discharge-year" type="number" inputMode="numeric" min="1950" placeholder="예: 2024"
                 value={year} onChange={(e) => setYear(e.target.value)} />
             </div>
-            {result && <p className={`result ${result.status}`}>{result.message}</p>}
+            {result && <p className={result.status === 'invalid' ? ui.resultInvalid : result.status === 'over' || result.status === 'none' ? ui.resultWarn : ui.result}>{result.message}</p>}
           </section>
 
-          <section className="panel">
-            <h2>학생예비군 대상</h2>
-            <ul>{ELIGIBILITY.target.map((t) => <li key={t}>{t}</li>)}</ul>
-            <p className="sub">대상이 아닌 경우</p>
-            <ul>{ELIGIBILITY.excluded.map((t) => <li key={t}>{t}</li>)}</ul>
+          <section className={ui.panel}>
+            <h2 className={ui.h2}>학생예비군 대상</h2>
+            <ul className={ui.list}>{ELIGIBILITY.target.map((t) => <li key={t}>{t}</li>)}</ul>
+            <p className={ui.sub}>대상이 아닌 경우</p>
+            <ul className={ui.list}>{ELIGIBILITY.excluded.map((t) => <li key={t}>{t}</li>)}</ul>
           </section>
 
-          <section className="panel">
-            <h2>준비물 체크리스트 <span className="count">{doneCount}/{CHECKLIST.length}</span></h2>
-            <ul className="checklist">
+          <section className={ui.panel}>
+            <h2 className={ui.h2}>준비물 체크리스트 <span className={ui.count}>{doneCount}/{CHECKLIST.length}</span></h2>
+            <ul className={ui.checklist}>
               {CHECKLIST.map((c) => (
                 <li key={c.id}>
                   <label>
@@ -60,36 +61,36 @@ export default function Guide() {
                 </li>
               ))}
             </ul>
-            <button type="button" className="btn-small ghost" onClick={() => setChecked({})} disabled={!doneCount}>모두 해제</button>
+            <button type="button" className={ui.btnGhost} onClick={() => setChecked({})} disabled={!doneCount}>모두 해제</button>
           </section>
 
-          <section className="panel">
-            <h2>훈련 당일</h2>
-            <ul>{TRAINING_DAY.map((t) => <li key={t}>{t}</li>)}</ul>
+          <section className={ui.panel}>
+            <h2 className={ui.h2}>훈련 당일</h2>
+            <ul className={ui.list}>{TRAINING_DAY.map((t) => <li key={t}>{t}</li>)}</ul>
           </section>
 
-          <section className="panel">
-            <h2>훈련 연기</h2>
-            <dl className="defer">
+          <section className={ui.panel}>
+            <h2 className={ui.h2}>훈련 연기</h2>
+            <dl className={ui.deferList}>
               {DEFER.map((d) => (
                 <div key={d.title}><dt>{d.title}</dt><dd>{d.body}</dd></div>
               ))}
             </dl>
           </section>
 
-          <section className="panel">
-            <h2>자주 묻는 질문</h2>
+          <section className={ui.panel}>
+            <h2 className={ui.h2}>자주 묻는 질문</h2>
             {FAQ.map((f) => (
-              <details key={f.q} className="faq">
+              <details key={f.q} className={ui.faq}>
                 <summary>{f.q}</summary>
                 <p>{f.a}</p>
               </details>
             ))}
-            <p className="help">더 궁금한 점: {CONTACT}</p>
+            <p className={ui.help}>더 궁금한 점: {CONTACT}</p>
           </section>
         </div>
 
-        <div className="sticky">
+        <div className={ui.sticky}>
           <ChatPanel
             mode="GUIDE"
             emptyText="학생예비군 신고·훈련·연기에 대해 물어보세요. 공지와 안내문에서 찾아 답하고 근거를 알려 드려요."

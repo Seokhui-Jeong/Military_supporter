@@ -14,6 +14,7 @@ import { profileErrors, todayIso, useProfile, type ProfileKey } from '../lib/pro
 import type { ApplyUpdates, CodeType, CodesResponse, Deadline, DeferForm, DeferReason, FormField, ProposalRow, ResolveUpdates, TrainingTypeInfo, ValidationResult, Values } from '../types'
 import { fmtDate, parseDeferPrefill } from '../lib/schedule'
 import { KEYS, load, remove, save } from '../lib/storage'
+import { cx, ui } from '../ui'
 
 const PROFILE_KEYS: ProfileKey[] = ['name', 'birth_date', 'tel', 'phone', 'email', 'address']
 const PROFILE_REQUIRED: ProfileKey[] = ['name', 'birth_date', 'phone', 'address']
@@ -180,45 +181,45 @@ export default function Defer() {
   const dday = deadline && (deadline.days_left === 0 ? 'D-day' : deadline.days_left > 0 ? `D-${deadline.days_left}` : `${-deadline.days_left}일 지남`)
 
   return (
-    <div className="page">
-      <h1>연기신청서</h1>
-      <section className="guide-box">
+    <div>
+      <h1 className={ui.h1}>연기신청서</h1>
+      <section className={ui.guideBox}>
         <ul>
           <li><strong>학교 기본훈련</strong>: 충남대학교 예비군연대가 처리해요. 예비군홈페이지(yebigun1.mil.kr)에서 증빙을 첨부해 온라인으로 신청해요. 아래에서 입력할 문구와 첨부 목록을 정리할 수 있어요.</li>
           <li><strong>3214 동원보충대대 훈련</strong>: 대전·충남지방병무청이 처리해요. 병무청 누리집·앱·FAX·우편·방문으로 신청하며, 아래에서 「병역이행일 등 연기신청서」를 채워 출력할 수 있어요.</li>
           <li>규정에 없는 증빙은 인정되지 않아요. 안내와 검사 결과가 연기 승인을 보장하지는 않아요.</li>
         </ul>
       </section>
-      {loadError && <p className="msg error box">{loadError}</p>}
+      {loadError && <p className={ui.msgBox}>{loadError}</p>}
 
-      <div className="split">
-        <section className="form-area" aria-label="연기 신청 준비">
-          <div className="step">
+      <div className={ui.split}>
+        <section className={ui.formArea} aria-label="연기 신청 준비">
+          <div className={ui.step}>
             <h2>1. 훈련과 마감일</h2>
-            {fromSchedule && <p className="msg ok">훈련 일정에서 {fromSchedule} 훈련을 가져왔어요.</p>}
-            <div className="grid">
-              <div className="field">
-                <label htmlFor="d-type">훈련 종류 <span className="req">*</span></label>
+            {fromSchedule && <p className={ui.msgOk}>훈련 일정에서 {fromSchedule} 훈련을 가져왔어요.</p>}
+            <div className={ui.grid}>
+              <div className={ui.field}>
+                <label htmlFor="d-type">훈련 종류 <span className={ui.req}>*</span></label>
                 <select id="d-type" value={v.training_type} onChange={(e) => set('training_type', e.target.value as DeferForm['training_type'])}>
                   <option value="">선택하세요</option>
                   {types.map((t) => <option key={t.training_type} value={t.training_type}>{t.name}</option>)}
                 </select>
               </div>
-              <div className="field">
-                <label htmlFor="d-date">훈련 시작일 <span className="req">*</span></label>
+              <div className={ui.field}>
+                <label htmlFor="d-date">훈련 시작일 <span className={ui.req}>*</span></label>
                 <input id="d-date" type="date" value={v.training_date} onChange={(e) => set('training_date', e.target.value)} />
               </div>
               {isMobil && (
-                <div className="field">
+                <div className={ui.field}>
                   <label htmlFor="d-end">훈련 끝나는 날</label>
                   <input id="d-end" type="date" value={v.training_end_date} min={v.training_date} onChange={(e) => set('training_end_date', e.target.value)} />
-                  <p className="help">하루짜리 훈련이면 비워 두세요.</p>
+                  <p className={ui.help}>하루짜리 훈련이면 비워 두세요.</p>
                 </div>
               )}
             </div>
             {deadline && (
-              <div className={`info-card ${deadline.is_late ? 'bad' : ''}`}>
-                <p>신청 마감: <strong>{deadline.deadline}</strong> <span className={`dday ${deadline.is_late ? 'late' : ''}`}>({dday})</span></p>
+              <div className={deadline.is_late ? ui.infoCardBad : ui.infoCard}>
+                <p>신청 마감: <strong>{deadline.deadline}</strong> <span className={deadline.is_late ? ui.ddayLate : ui.dday}>({dday})</span></p>
                 <p>처리 기관: {deadline.handler_org}</p>
                 <p>신청 방법: {deadline.apply_channel}</p>
                 {deadline.late_rule && <p><strong>마감이 지났어요.</strong> {deadline.late_rule}</p>}
@@ -226,10 +227,10 @@ export default function Defer() {
             )}
           </div>
 
-          <div className="step">
+          <div className={ui.step}>
             <h2>2. 연기 사유와 증빙</h2>
-            <div className="field">
-              <label htmlFor="d-reason">연기 사유 <span className="req">*</span></label>
+            <div className={ui.field}>
+              <label htmlFor="d-reason">연기 사유 <span className={ui.req}>*</span></label>
               <select id="d-reason" value={v.reason_code} onChange={(e) => setV((p) => ({ ...p, reason_code: e.target.value, checked: {}, extra: '' }))}>
                 <option value="">선택하세요</option>
                 {reasons.map((r) => <option key={r.reason_code} value={r.reason_code}>{r.reason}</option>)}
@@ -237,27 +238,27 @@ export default function Defer() {
             </div>
             {reason && (
               <>
-                <div className="info-card">
+                <div className={ui.infoCard}>
                   <p><strong>인정 기준</strong> {reason.criteria}</p>
                   {reason.limit && <p><strong>횟수 제한</strong> {reason.limit}</p>}
                   {reason.time_window && <p><strong>기간 조건</strong> {windowText(reason.time_window)}</p>}
-                  {!reason.verified && <p className="help">이 기준은 공식 문서로 확인 중이에요. 예비군연대에 한 번 더 확인하세요.</p>}
+                  {!reason.verified && <p className={ui.help}>이 기준은 공식 문서로 확인 중이에요. 예비군연대에 한 번 더 확인하세요.</p>}
                 </div>
                 {reason.time_window && (
-                  <div className="field">
+                  <div className={ui.field}>
                     <label htmlFor="d-event">사유 발생일 (시험일·사망일·결혼일 등)</label>
                     <input id="d-event" type="date" value={v.reason_event_date} onChange={(e) => set('reason_event_date', e.target.value)} />
                   </div>
                 )}
-                <p className="report-title" style={{ marginTop: 10 }}>준비할 서류 (준비한 것에 체크)</p>
-                <ul className="check-list">
+                <p className={cx(ui.reportTitle, 'mt-2.5')}>준비할 서류 (준비한 것에 체크)</p>
+                <ul className={ui.checkList}>
                   {evidence.map((e) => (
                     <li key={e.name}>
                       <label>
                         <input type="checkbox" checked={Boolean(v.checked[e.name])} onChange={(ev) => set('checked', { ...v.checked, [e.name]: ev.target.checked })} />
                         <span>
                           {e.name}{' '}
-                          <span className="help">
+                          <span className={ui.help}>
                             {reason.required.includes(e) ? '(필수)' : reason.one_of.includes(e) ? '(이 중 하나)' : '(선택)'}
                             {e.note ? ` ${e.note}` : ''}
                           </span>
@@ -265,22 +266,22 @@ export default function Defer() {
                       </label>
                     </li>
                   ))}
-                  {evidence.length === 0 && <li className="help">정해진 서류가 없어요. 사실을 증명할 서류를 준비하세요.</li>}
+                  {evidence.length === 0 && <li className={ui.help}>정해진 서류가 없어요. 사실을 증명할 서류를 준비하세요.</li>}
                 </ul>
                 {reason.not_accepted.length > 0 && (
-                  <div className="info-card warn"><p><strong>인정되지 않는 서류</strong> {reason.not_accepted.map((e) => e.name + (e.note ? ` (${e.note})` : '')).join(', ')}</p></div>
+                  <div className={ui.infoCardWarn}><p><strong>인정되지 않는 서류</strong> {reason.not_accepted.map((e) => e.name + (e.note ? ` (${e.note})` : '')).join(', ')}</p></div>
                 )}
                 {reason.needs_personal_statement && (
-                  <div className="info-card"><p>이 사유는 <strong>개인사유서</strong>를 함께 내야 해요. <Link to="/statement" className="guide-link">개인사유서 쓰러 가기 →</Link></p></div>
+                  <div className={ui.infoCard}><p>이 사유는 <strong>개인사유서</strong>를 함께 내야 해요. <Link to="/statement" className={ui.link}>개인사유서 쓰러 가기 →</Link></p></div>
                 )}
                 {reason.needs_confirmation_form && (
-                  <div className="info-card">
+                  <div className={ui.infoCard}>
                     {isMobil
                       ? <p>이 사유는 연기신청서와 함께 <strong>「직계 존비속 위독, 재난 등 연기사유별 확인서」(별지 제12호)</strong>를 내야 해요. 4단계에서 함께 채워 출력할 수 있어요.</p>
                       : <p>동원훈련은 이 사유에 <strong>연기사유별 확인서(별지 제12호, 병무청 서식)</strong>가 필요해요. 학교 기본훈련에도 필요한지는 예비군연대에 확인하고, 증빙은 예비군홈페이지에 첨부하세요.</p>}
                   </div>
                 )}
-                <div className="field">
+                <div className={ui.field}>
                   <label htmlFor="d-extra">그 밖의 첨부 서류</label>
                   <input id="d-extra" value={v.extra} placeholder="쉼표로 구분 (예: 학회 초청장, 발표 일정표)" onChange={(e) => set('extra', e.target.value)} />
                 </div>
@@ -288,28 +289,28 @@ export default function Defer() {
             )}
           </div>
 
-          <div className="step">
+          <div className={ui.step}>
             <h2>3. 연기 사유 내용</h2>
-            <div className="field">
-              <label htmlFor="d-text">연기 사유 내용 <span className="req">*</span></label>
+            <div className={ui.field}>
+              <label htmlFor="d-text">연기 사유 내용 <span className={ui.req}>*</span></label>
               <textarea id="d-text" rows={3} maxLength={300} value={v.reason_text} placeholder="예: 2026년 12월 3일 정보처리기사 실기시험 응시 (수험표 첨부)" onChange={(e) => set('reason_text', e.target.value)} />
-              <p className="counter">{v.reason_text.length} / 300자 · 서식 칸이 작아 2~3줄이면 충분해요.</p>
+              <p className={ui.counter}>{v.reason_text.length} / 300자 · 서식 칸이 작아 2~3줄이면 충분해요.</p>
             </div>
-            <p className="help">도우미에게 사정을 말하면 문구를 만들어 줘요. 답변의 정리표는 버튼 한 번으로 넣을 수 있어요.</p>
+            <p className={ui.help}>도우미에게 사정을 말하면 문구를 만들어 줘요. 답변의 정리표는 버튼 한 번으로 넣을 수 있어요.</p>
           </div>
 
-          <div className="step">
+          <div className={ui.step}>
             <h2>4. 신청 준비</h2>
-            {!v.training_type && <p className="help">훈련 종류를 먼저 고르세요.</p>}
+            {!v.training_type && <p className={ui.help}>훈련 종류를 먼저 고르세요.</p>}
             {v.training_type === 'BASIC' && (
               <>
-                <p>예비군홈페이지에 로그인해 연기신청 화면에 아래 내용을 붙여 넣고, 서류를 첨부하세요. 신청은 직접 하세요.</p>
-                <p className="report-title">연기 사유</p>
-                <div className="copy-box"><div>{v.reason_text || <span className="empty">3단계에서 적어 주세요</span>}</div><CopyButton text={v.reason_text} /></div>
-                <p className="report-title">첨부 서류</p>
-                <div className="copy-box"><div>{attachments || <span className="empty">2단계에서 준비한 서류에 체크하세요</span>}</div><CopyButton text={attachments} /></div>
-                <a className="btn" href="https://www.yebigun1.mil.kr" target="_blank" rel="noreferrer">예비군홈페이지 열기</a>
-                <label className="check-line" style={{ marginTop: 14 }}>
+                <p className="my-4">예비군홈페이지에 로그인해 연기신청 화면에 아래 내용을 붙여 넣고, 서류를 첨부하세요. 신청은 직접 하세요.</p>
+                <p className={ui.reportTitle}>연기 사유</p>
+                <div className={ui.copyBox}><div>{v.reason_text || <span className={ui.empty}>3단계에서 적어 주세요</span>}</div><CopyButton text={v.reason_text} /></div>
+                <p className={ui.reportTitle}>첨부 서류</p>
+                <div className={ui.copyBox}><div>{attachments || <span className={ui.empty}>2단계에서 준비한 서류에 체크하세요</span>}</div><CopyButton text={attachments} /></div>
+                <a className={ui.btn} href="https://www.yebigun1.mil.kr" target="_blank" rel="noreferrer">예비군홈페이지 열기</a>
+                <label className={cx(ui.checkLine, 'mt-3.5')}>
                   <input type="checkbox" checked={v.basic_form} onChange={(e) => set('basic_form', e.target.checked)} />
                   {' '}종이 연기원서도 만들기 — 「예비군 동원 및 교육훈련 연기원서」(향토예비군 설치법 시행규칙 별지 제19호). 예비군중대에 종이로 내거나, 갑작스러운 사유로 전화 신고 뒤 3일 안에 낼 때
                 </label>
@@ -318,30 +319,30 @@ export default function Defer() {
                     <ProfileFields profile={profile} setField={setField} keys={BASIC_PROFILE_KEYS} required={BASIC_PROFILE_KEYS} onClear={clearProfile} />
                     <fieldset>
                       <legend>연기원서 항목</legend>
-                      <div className="actions" style={{ marginBottom: 8 }}>
-                        <button type="button" className="btn-small" onClick={loadMilitary}>예비군신고에 적은 병역사항 불러오기</button>
-                        {milNote && <span className="help">{milNote}</span>}
+                      <div className={cx(ui.actions, 'mb-2')}>
+                        <button type="button" className={ui.btnSmall} onClick={loadMilitary}>예비군신고에 적은 병역사항 불러오기</button>
+                        {milNote && <span className={ui.help}>{milNote}</span>}
                       </div>
-                      <div className="grid">
+                      <div className={ui.grid}>
                         {([['householder', '세대주 성명 및 관계', '예: 본인 / 김○○(부)'], ['mil_branch', '군별', '예: 공군'], ['mil_reserve', '역종', '예: 예비역'], ['mil_rank', '계급', '예: 병장'], ['mil_number', '군번', '숫자만'],
                           ['basic_unit', '소속 및 직책', '통지서에 적힌 대로'], ['basic_course', '훈련 과정', '통지서에 적힌 대로'], ['basic_place', '훈련 장소', '통지서에 적힌 대로']] as const).map(([k, l, ph]) => (
-                          <div className="field" key={k}>
+                          <div className={ui.field} key={k}>
                             <label htmlFor={`b-${k}`}>{l}</label>
                             <input id={`b-${k}`} value={v[k]} placeholder={ph} inputMode={k === 'mil_number' ? 'numeric' : undefined} autoComplete="off" onChange={(e) => set(k, e.target.value)} />
                           </div>
                         ))}
-                        <div className="field">
+                        <div className={ui.field}>
                           <label htmlFor="b-from">연기 기간 (시작)</label>
                           <input id="b-from" type="date" value={v.defer_from || v.training_date} onChange={(e) => set('defer_from', e.target.value)} />
                         </div>
-                        <div className="field">
+                        <div className={ui.field}>
                           <label htmlFor="b-to">연기 기간 (끝)</label>
                           <input id="b-to" type="date" value={v.defer_to || v.defer_from || v.training_date} min={v.defer_from || v.training_date || undefined} onChange={(e) => set('defer_to', e.target.value)} />
                         </div>
                       </div>
-                      <p className="help">소속·훈련 과정·훈련 장소는 교육훈련 소집통지서에 적힌 대로 고치세요. 연기 사유는 3단계 내용이 들어가요.</p>
+                      <p className={ui.help}>소속·훈련 과정·훈련 장소는 교육훈련 소집통지서에 적힌 대로 고치세요. 연기 사유는 3단계 내용이 들어가요.</p>
                     </fieldset>
-                    <div className="field">
+                    <div className={ui.field}>
                       <label>서명 (선택)</label>
                       <SignaturePad value={signature} onChange={setSignature} />
                     </div>
@@ -354,21 +355,21 @@ export default function Defer() {
                 <ProfileFields profile={profile} setField={setField} keys={PROFILE_KEYS} required={PROFILE_REQUIRED} onClear={clearProfile} />
                 <fieldset>
                   <legend>서식 추가 항목</legend>
-                  <div className="grid">
-                    <div className="field">
+                  <div className={ui.grid}>
+                    <div className={ui.field}>
                       <label htmlFor="d-unit">입영부대(복무기관)</label>
                       <input id="d-unit" value={v.unit} placeholder="통지서에 적힌 부대" onChange={(e) => set('unit', e.target.value)} />
                     </div>
-                    <div className="field">
+                    <div className={ui.field}>
                       <label htmlFor="d-recv">통지서 수령인</label>
                       <input id="d-recv" value={v.notice_receiver} placeholder="비워 두면 본인" onChange={(e) => set('notice_receiver', e.target.value)} />
                     </div>
-                    <div className="field">
+                    <div className={ui.field}>
                       <label htmlFor="d-rel">본인과의 관계</label>
                       <input id="d-rel" value={v.receiver_relation} placeholder="비워 두면 본인" onChange={(e) => set('receiver_relation', e.target.value)} />
                     </div>
                   </div>
-                  <label className="check-line">
+                  <label className={ui.checkLine}>
                     <input type="checkbox" checked={v.consent} onChange={(e) => set('consent', e.target.checked)} />
                     {' '}행정정보 공동이용에 동의 (뒤쪽 동의서에 이름·서명을 넣어요. 동의하지 않으면 서류를 직접 내야 해요)
                   </label>
@@ -376,30 +377,30 @@ export default function Defer() {
                 {needsConfirm && (
                   <fieldset>
                     <legend>연기사유별 확인서</legend>
-                    <div className="field">
-                      <label htmlFor="d-until">연기가 필요한 마지막 날 <span className="req">*</span></label>
+                    <div className={ui.field}>
+                      <label htmlFor="d-until">연기가 필요한 마지막 날 <span className={ui.req}>*</span></label>
                       <input id="d-until" type="date" value={v.defer_until} min={v.training_date || undefined} max={maxUntil || undefined} onChange={(e) => set('defer_until', e.target.value)} />
-                      <p className="help">동원훈련 시작일부터 최대 {MAX_DEFER_DAYS}일{maxUntil ? ` (${maxUntil}까지)` : ''}. 연기되면 재입영 동원훈련이나 동원훈련Ⅱ형을 받아야 해요.</p>
-                      {untilTooLate && <p className="msg error">{MAX_DEFER_DAYS}일을 넘었어요. {maxUntil}까지로 고치세요.</p>}
+                      <p className={ui.help}>동원훈련 시작일부터 최대 {MAX_DEFER_DAYS}일{maxUntil ? ` (${maxUntil}까지)` : ''}. 연기되면 재입영 동원훈련이나 동원훈련Ⅱ형을 받아야 해요.</p>
+                      {untilTooLate && <p className={ui.msgError}>{MAX_DEFER_DAYS}일을 넘었어요. {maxUntil}까지로 고치세요.</p>}
                     </div>
                   </fieldset>
                 )}
-                <div className="field">
+                <div className={ui.field}>
                   <label>서명 (선택)</label>
                   <SignaturePad value={signature} onChange={setSignature} />
                 </div>
-                <p className="help">병무청 누리집(www.mma.go.kr)에서 온라인으로 신청할 수도 있어요.</p>
+                <p className={ui.help}>병무청 누리집(www.mma.go.kr)에서 온라인으로 신청할 수도 있어요.</p>
               </>
             )}
           </div>
 
-          <div className="actions" style={{ marginTop: 16 }}>
-            <button type="button" className="btn" onClick={check} disabled={checking || !v.training_type}>{checking ? '검사 중…' : '입력 검사'}</button>
-            <button type="button" className="btn-small ghost" onClick={resetAll}>연기 내용 지우기</button>
+          <div className={cx(ui.actions, 'mt-4')}>
+            <button type="button" className={ui.btn} onClick={check} disabled={checking || !v.training_type}>{checking ? '검사 중…' : '입력 검사'}</button>
+            <button type="button" className={ui.btnGhost} onClick={resetAll}>연기 내용 지우기</button>
           </div>
-          <p className="help">검사할 때 입력값을 서버로 보내 검사만 하고 저장하지 않아요.</p>
-          {isMobil && Object.keys(pErr).length > 0 && <p className="msg error">내 정보 형식을 확인하세요: {Object.values(pErr).join(' ')}</p>}
-          {checkError && <p className="msg error">{checkError}</p>}
+          <p className={ui.help}>검사할 때 입력값을 서버로 보내 검사만 하고 저장하지 않아요.</p>
+          {isMobil && Object.keys(pErr).length > 0 && <p className={ui.msgError}>내 정보 형식을 확인하세요: {Object.values(pErr).join(' ')}</p>}
+          {checkError && <p className={ui.msgError}>{checkError}</p>}
           <ValidationReport result={result} />
         </section>
 
