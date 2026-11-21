@@ -22,7 +22,7 @@ Spring Boot 중계 서버입니다. 프론트가 `/api/tools/yebigun-helper/**`�
 |-----------|------|------|
 | 2xx | 200 | `{"success":true,"code":"200","message":"SUCCESS","data":<Core 응답>}` |
 | 4xx·5xx | Core와 같음 | `{"success":false,"code":"422","message":"입력값이 올바르지 않습니다.","data":<Core 응답>}` (FastAPI `detail`이 문장이면 그것을 message로) |
-| 연결 안 됨·시간 초과 | 502 | `{"success":false,"code":"502","message":"Core에 연결하지 못했습니다. ..."}` |
+| 연결 안 됨·시간 초과 | 502 | `{"success":false,"code":"502","message":"Core에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요."}` (Core 주소는 응답에 넣지 않고 서버 로그에만 남김) |
 | `..`가 든 경로 | 400 | 다른 도구 경로로 빠져나가는 것 차단 |
 
 ## 로컬 실행 (Windows PowerShell)
@@ -56,8 +56,21 @@ Invoke-RestMethod "http://localhost:18082/api/tools/yebigun-helper/schedule?depa
 | `YEBIGUN_HELPER_CORE_PATH` | `/api` | Core 안의 기본 경로. 옮긴 뒤에는 `/tools/yebigun-helper` |
 | `YEBIGUN_HELPER_CORE_TIMEOUT` | `90s` | 챗봇 답변이 10~30초 걸릴 수 있어 넉넉히 |
 
+## 로그
+
+- 기본 레벨은 INFO입니다. 시작할 때 Core 주소 한 줄, Core 호출이 실패할 때 경로·주소·원인만 남깁니다.
+- 요청·응답 본문은 개인정보가 있을 수 있어 어느 레벨에서도 남기지 않습니다.
+- 중계 경로와 상태 코드를 보려면: `.\gradlew.bat bootRun --args="--logging.level.kr.co.plani.sysncinsight.api.tools.yebigunhelper=DEBUG"`
+
+## 패키지 이름 확인 (2026-11-22)
+
+`kr.co.plani.sysncinsight.api.tools.yebigunhelper`
+
+- 싱크인사이트 샘플(SAMPLE_CHATBOT_TOOL)의 Java 소스·README·`tool-manifest.json`이 모두 `kr.co.plani.sysncinsight`(**sysnc**, `sync`가 아님)를 씁니다 (19곳 모두 같은 철자).
+- 병합 위치도 샘플 README 기준 `sync-insight-backend/src/main/java/kr/co/plani/sysncinsight/api/tools/<도구>/`입니다.
+- 그래서 샘플과 같은 철자를 그대로 씁니다. 가이드 PDF에는 패키지 이름이 나오지 않으므로, 철자가 의도된 것인지는 싱크인사이트 질문에 함께 넣어 확인합니다.
+
 ## 아직 안 된 것
 
-- 프론트(`frontend/src/api.js`)는 아직 FastAPI `/api`를 직접 부르고 응답을 그대로 읽습니다.
-  이 Backend를 거치려면 주소를 `/api/tools/yebigun-helper/...`로 바꾸고 `body.data`를 읽도록 고쳐야 합니다 (프론트 위젯화 때 함께).
+- 프론트(`syncinsight/frontend`)는 F4부터 `/api/tools/yebigun-helper/...`로 부르고 CommonResponse를 읽습니다. `npm run dev:spring`이면 이 서버(18082)를 거칩니다.
 - 인증(JWT)은 싱크인사이트 답변을 받은 뒤 정합니다 (샘플은 플랫폼이 처리하는 구조로 보임).
