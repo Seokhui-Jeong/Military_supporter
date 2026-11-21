@@ -78,3 +78,18 @@ jobs:
         run: npm test
       - name: 빌드 (tsc -b → vite build)
         run: npm run build
+
+  syncinsight-backend:   # 싱크인사이트 Backend 축 (Spring 중계 서버). 가짜 Core로 테스트하므로 DB·FastAPI 없이 돈다
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: syncinsight/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - name: 빌드·테스트 (./gradlew build = 컴파일 + test)
+        run: ./gradlew build --no-daemon --console=plain

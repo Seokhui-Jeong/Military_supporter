@@ -26,6 +26,7 @@ import java.nio.charset.StandardCharsets;
 public class YebigunHelperController {
 
     static final String BASE = "/api/tools/yebigun-helper";
+    static final String CORE_DOWN_MESSAGE = "Core에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.";
 
     private final YebigunHelperCoreClient core;
 
@@ -43,8 +44,8 @@ public class YebigunHelperController {
 
         CoreResult r = core.call(HttpMethod.valueOf(request.getMethod()), path, request.getQueryString(), body);
         if (r == null) {
-            return ResponseEntity.status(502).body(CommonResponse.fail(502,
-                    "Core에 연결하지 못했습니다. Core(" + core.target() + ")를 먼저 실행했는지 확인해 주세요.", null));
+            // Core 주소는 사용자에게 보이지 않게 하고 로그에만 남긴다 (YebigunHelperCoreClient가 실패 로그에 주소를 적음)
+            return ResponseEntity.status(502).body(CommonResponse.fail(502, CORE_DOWN_MESSAGE, null));
         }
         if (r.status() >= 200 && r.status() < 300) {
             return ResponseEntity.ok(CommonResponse.success(r.body()));

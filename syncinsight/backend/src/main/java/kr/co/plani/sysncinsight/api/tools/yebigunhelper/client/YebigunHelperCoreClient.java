@@ -75,10 +75,6 @@ public class YebigunHelperCoreClient {
         }
     }
 
-    public String target() {
-        return coreBaseUrl + corePath;
-    }
-
     private static String stripSlash(String s) {
         return s.endsWith("/") ? s.substring(0, s.length() - 1) : s;
     }
