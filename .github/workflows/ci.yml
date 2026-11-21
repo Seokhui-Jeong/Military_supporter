@@ -74,7 +74,7 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: 린트 (ESLint)
         run: npm run lint
-      - name: 테스트 (node --test)
+      - name: 테스트 (Vitest)
         run: npm test
       - name: 빌드 (tsc -b → vite build)
         run: npm run build

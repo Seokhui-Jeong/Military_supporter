@@ -13,7 +13,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc -b",
-    "test": "node --test"
+    "test": "vitest run"
   },
   "dependencies": {
     "@tesseract.js-data/kor": "1.0.0",
@@ -35,6 +35,7 @@
     "globals": "^15.15.0",
     "typescript": "~5.7.2",
     "typescript-eslint": "^8.24.1",
-    "vite": "^6.2.0"
+    "vite": "^6.2.0",
+    "vitest": "~4.1.12"
   }
 }

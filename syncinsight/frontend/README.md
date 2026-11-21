@@ -25,7 +25,8 @@ cd syncinsight\frontend
 npm ci
 npm run dev        :: http://localhost:5174 (기존 시연용 화면 5173과 동시에 켤 수 있음)
 npm run lint       :: ESLint
-npm test           :: 로직 테스트 (node --test, src/lib/*.test.js)
+npm test           :: 로직 테스트 (Vitest, src/lib/*.test.ts)
+npm run typecheck  :: 타입 검사만 (tsc -b)
 npm run build      :: tsc -b → vite build (dist/)
 ```
 
@@ -35,12 +36,12 @@ npm run build      :: tsc -b → vite build (dist/)
 
 ```
 src/
-├─ main.jsx, App.jsx    시작점
+├─ main.tsx, App.tsx    시작점
 ├─ routes/              화면 경로 (F4에서 한 화면 안 탭 전환으로)
 ├─ pages/               Home, PortalReport, Defer, Statement, Verify, Guide, Placeholder
 ├─ components/          Layout, ChatPanel, FormPreview, ScheduleFinder 등
-├─ api/                 백엔드 호출 (client.js)
-├─ types/               공통 타입 (CommonResponse 등)
+├─ api/                 백엔드 호출 (client.ts, 응답 타입 지정)
+├─ types/               공통 타입 (API 응답, 화면 저장값, CommonResponse 등)
 ├─ lib/                 화면과 무관한 로직과 테스트 (병적증명서 읽기, 서식 칸 위치, 일정 계산 등)
 ├─ data/                가이드 내용
 └─ assets/forms/        서식 원본 PDF 4개 (제출 묶음 안에 포함)
@@ -49,7 +50,7 @@ src/
 ## 진행 상태
 
 - [x] F1 기반: Vite 6, TypeScript 5.7 설정, ESLint, 권장 폴더 구조, CI(`syncinsight-frontend`)
-- [ ] F2 TypeScript 변환
+- [x] F2 TypeScript 변환: 화면 20개·로직 17개를 .tsx/.ts로 (strict, any 없음), 테스트는 Vitest
 - [ ] F3 Tailwind 4
 - [ ] F4 연동 (Backend 경유, CommonResponse, 탭 전환, 정적 파일 `?url`)
 - [ ] F5 확인·문서 (가이드 부록 A.1 양식)
