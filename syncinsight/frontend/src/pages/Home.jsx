@@ -1,0 +1,80 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { getSchedule } from '../api/client.js'
+import { ddayLabel, deferLink, fmtDate, nextTraining } from '../lib/schedule.js'
+import { KEYS, load } from '../lib/storage.js'
+
+const TASKS = [
+  { to: '/report', no: '①', title: '예비군신고', desc: '포털 예비군신고 13개 항목을 미리 정리하고 검사해요.', ready: true },
+  { to: '/defer', no: '②', title: '연기신청서', desc: '마감일을 계산하고 사유에 맞는 증빙을 안내해요. 동원훈련 연기신청서도 출력해요.', ready: true },
+  { to: '/statement', no: '③', title: '개인사유서', desc: '6하원칙으로 사유서를 쓰고 원본 서식에 채워 출력해요.', ready: true },
+  { to: '/verify', no: '④', title: '서식 검증', desc: '작성한 서식이나 직접 쓴 개인사유서의 빠진 칸과 증빙을 확인해요.', ready: true },
+]
+
+/** 내 다음 훈련 (FR-CM-02): 가이드에서 고른 학과의 가장 가까운 훈련일과 D-day */
+function NextTraining() {
+  const [saved] = useState(() => load(KEYS.schedule, null))
+  const [state, setState] = useState({ loading: Boolean(saved?.department) })
+  useEffect(() => {
+    if (!saved?.department) return
+    getSchedule(saved.department, { graduate: saved.graduate })
+      .then((r) => setState({ result: r }))
+      .catch((e) => setState({ error: e.message }))
+  }, [saved])
+
+  if (!saved?.department) {
+    return (
+      <section className="next-training">
+        <strong>내 학과 다음 훈련일</strong>
+        <span>가이드에서 학과를 고르면 여기에 다음 훈련일과 D-day가 나와요.</span>
+        <Link to="/guide#schedule">학과 고르기 →</Link>
+      </section>
+    )
+  }
+  const { result, error, loading } = state
+  const next = nextTraining(result)
+  const s = next?.session
+  return (
+    <section className="next-training">
+      <strong>{saved.department} 다음 훈련 {s && <span className={`dday${s.days_left === 0 ? ' late' : ''}`}>{ddayLabel(s.days_left)}</span>}</strong>
+      {loading && <span>일정을 불러오는 중…</span>}
+      {error && <span>일정을 불러오지 못했어요. {error}</span>}
+      {result && !next && <span>학과 일정을 찾지 못했어요. 가이드에서 학과를 다시 골라 주세요.</span>}
+      {s && (
+        <span>
+          {next.kind === 'common' && <>학과 일정은 지났어요. 참석하지 못했다면 </>}
+          {fmtDate(s)} {s.round} · {[s.time, s.place].filter(Boolean).join(' · ')}
+        </span>
+      )}
+      {next?.kind === 'none' && <span>{result.year}년 학과 훈련은 모두 지났어요{next.last ? ` (마지막 ${fmtDate(next.last)})` : ''}. 다음 해 일정은 공지 후 반영돼요.</span>}
+      {next?.kind === 'nodata' && <span>{next.requestedYear}년 공지에 아직 일정이 없어요. 공지가 올라오면 반영돼요.</span>}
+      <span className="next-links">
+        {s && <Link to={deferLink(s)}>이 훈련 연기 준비 →</Link>}
+        <Link to="/guide#schedule">전체 일정 →</Link>
+      </span>
+    </section>
+  )
+}
+
+export default function Home() {
+  return (
+    <div className="home">
+      <section className="hero">
+        <h1>무엇을 도와드릴까요?</h1>
+        <p>충남대학교 학생예비군 신고와 훈련 연기 서류를 준비해요.</p>
+      </section>
+      <NextTraining />
+      <div className="cards">
+        {TASKS.map((t) => (
+          <Link key={t.to} to={t.to} className="card">
+            <span className="card-no">{t.no}</span>
+            <strong>{t.title}</strong>
+            <span>{t.desc}</span>
+            {!t.ready && <span className="badge">준비 중</span>}
+          </Link>
+        ))}
+      </div>
+      <Link to="/guide" className="guide-link">처음이라면: 학생예비군 가이드·문답 →</Link>
+    </div>
+  )
+}
