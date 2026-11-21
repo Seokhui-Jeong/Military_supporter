@@ -81,12 +81,11 @@ async function renderPage(page: PDFPageProxy): Promise<HTMLCanvasElement> {
 
 async function recognize(canvas: HTMLCanvasElement, onProgress: Progress): Promise<TextItem[]> {
   onProgress('글자 인식 준비 중… (처음 한 번은 데이터를 내려받느라 시간이 걸려요)')
-  const { createWorker } = await import('tesseract.js')
-  const base = `${import.meta.env.BASE_URL}tesseract/`   // vite.config.js가 내려주는 파일
+  const [{ createWorker }, files] = await Promise.all([import('tesseract.js'), import('./tesseractFiles')])
   const worker = await createWorker('kor', 1, {
-    workerPath: `${base}worker.min.js`,
-    corePath: base,
-    langPath: base.replace(/\/$/, ''),
+    workerPath: files.workerUrl,
+    corePath: files.coreUrl(),
+    langPath: files.langPath,
     workerBlobURL: false,
     logger: (m) => {
       if (m.status === 'recognizing text') onProgress(`글자 읽는 중… ${Math.round(m.progress * 100)}%`)

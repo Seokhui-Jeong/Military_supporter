@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { TabLink } from '../routes/NavProvider'
+import { useNav } from '../routes/nav'
 import ChatPanel, { type ChatPanelHandle } from '../components/ChatPanel'
 import CopyButton from '../components/CopyButton'
 import FormPreview, { SignaturePad } from '../components/FormPreview'
@@ -50,8 +51,8 @@ export default function Defer() {
   useEffect(() => save(KEYS.defer, v), [v])
   const set = <K extends keyof DeferForm>(k: K, val: DeferForm[K]) => setV((p) => ({ ...p, [k]: val }))
 
-  // 훈련 일정(가이드·홈)의 「이 훈련 연기 준비」 → /defer?type=BASIC&date=2026-04-07 로 오면 훈련 종류·날짜를 채운다
-  const [params, setParams] = useSearchParams()
+  // 훈련 일정(가이드·홈)의 「이 훈련 연기 준비」 → '/defer?type=BASIC&date=2026-04-07' 로 오면 훈련 종류·날짜를 채운다
+  const { params, clearParams } = useNav()
   const [fromSchedule, setFromSchedule] = useState('')
   useEffect(() => {
     const pre = parseDeferPrefill(params)
@@ -59,8 +60,8 @@ export default function Defer() {
     setV((p) => (p.training_type === pre.training_type && p.training_date === pre.training_date
       ? p : { ...p, ...pre, training_end_date: '', defer_from: '', defer_to: '', defer_until: '' }))
     setFromSchedule(fmtDate({ date: pre.training_date }))
-    setParams({}, { replace: true })
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    clearParams()
+  }, [params, clearParams])
 
   useEffect(() => {
     if (!v.training_type || !/^\d{4}-\d{2}-\d{2}$/.test(v.training_date)) return setDeadline(null)
@@ -272,7 +273,7 @@ export default function Defer() {
                   <div className={ui.infoCardWarn}><p><strong>인정되지 않는 서류</strong> {reason.not_accepted.map((e) => e.name + (e.note ? ` (${e.note})` : '')).join(', ')}</p></div>
                 )}
                 {reason.needs_personal_statement && (
-                  <div className={ui.infoCard}><p>이 사유는 <strong>개인사유서</strong>를 함께 내야 해요. <Link to="/statement" className={ui.link}>개인사유서 쓰러 가기 →</Link></p></div>
+                  <div className={ui.infoCard}><p>이 사유는 <strong>개인사유서</strong>를 함께 내야 해요. <TabLink to="/statement" className={ui.link}>개인사유서 쓰러 가기 →</TabLink></p></div>
                 )}
                 {reason.needs_confirmation_form && (
                   <div className={ui.infoCard}>

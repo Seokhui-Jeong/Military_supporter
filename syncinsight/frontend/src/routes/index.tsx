@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import type { ComponentType } from 'react'
 import Home from '../pages/Home'
 import PortalReport from '../pages/PortalReport'
 import Placeholder from '../pages/Placeholder'
@@ -6,22 +6,22 @@ import Guide from '../pages/Guide'
 import Defer from '../pages/Defer'
 import Statement from '../pages/Statement'
 import Verify from '../pages/Verify'
+import { isTab, useNav, type TabPath } from './nav'
 
-/** 화면 경로 목록. 싱크인사이트 반영(F4) 때 한 화면 안 탭 전환으로 바뀐다 */
-const ROUTES = [
-  { path: '/', element: <Home /> },
-  { path: '/report', element: <PortalReport /> },
-  { path: '/defer', element: <Defer /> },
-  { path: '/statement', element: <Statement /> },
-  { path: '/verify', element: <Verify /> },
-  { path: '/guide', element: <Guide /> },
-]
+/** 탭 목록. 주소는 바꾸지 않는다 (routes/nav.ts) */
+const TABS: Record<TabPath, ComponentType> = {
+  '/': Home,
+  '/report': PortalReport,
+  '/defer': Defer,
+  '/statement': Statement,
+  '/verify': Verify,
+  '/guide': Guide,
+}
 
+/** 지금 탭의 화면 */
 export default function AppRoutes() {
-  return (
-    <Routes>
-      {ROUTES.map((r) => <Route key={r.path} path={r.path} element={r.element} />)}
-      <Route path="*" element={<Placeholder title="없는 페이지" />} />
-    </Routes>
-  )
+  const { path } = useNav()
+  if (!isTab(path)) return <Placeholder title="없는 페이지" />
+  const Page = TABS[path]
+  return <Page />
 }

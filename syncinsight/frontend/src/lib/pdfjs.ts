@@ -6,9 +6,36 @@ pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
 
 export { pdfjs }
 
-/** getDocument에 함께 넘길 옵션: 글꼴이 안 들어 있는 PDF(한글 기본 글꼴 등)도 글자를 읽을 수 있게 */
+// 글꼴이 안 들어 있는 PDF(한글 기본 글꼴 등)를 읽을 때 쓰는 문자표(cMap)와 기본 글꼴.
+// `?url`로 모아 두면 빌드할 때 dist/assets/ 에 함께 들어간다 (vite.config 설정 없이). 파일 이름에 해시가 붙으므로
+// 폴더 주소 대신 pdf.js에 「이름 → 주소」로 찾는 읽기 도구를 넘긴다.
+const CMAP_DIR = '/node_modules/pdfjs-dist/cmaps/'
+const FONT_DIR = '/node_modules/pdfjs-dist/standard_fonts/'
+const CMAPS = import.meta.glob<string>('/node_modules/pdfjs-dist/cmaps/*.bcmap', { query: '?url&no-inline', import: 'default', eager: true })
+const FONTS = import.meta.glob<string>('/node_modules/pdfjs-dist/standard_fonts/*.{pfb,ttf}', { query: '?url&no-inline', import: 'default', eager: true })
+
+async function fetchBytes(url: string | undefined, what: string): Promise<Uint8Array> {
+  if (!url) throw new Error(`pdf.js 파일 없음: ${what}`)
+  const res = await fetch(url)
+  if (!res.ok) throw new Error(`pdf.js 파일을 받지 못함: ${what} (${res.status})`)
+  return new Uint8Array(await res.arrayBuffer())
+}
+
+class CMapReader {
+  async fetch({ name }: { name: string }) {
+    return { cMapData: await fetchBytes(CMAPS[`${CMAP_DIR}${name}.bcmap`], name), isCompressed: true }
+  }
+}
+class StandardFontReader {
+  async fetch({ filename }: { filename: string }) {
+    return fetchBytes(FONTS[`${FONT_DIR}${filename}`], filename)
+  }
+}
+
+/** getDocument에 함께 넘길 옵션 */
 export const DOC_OPTIONS = {
-  cMapUrl: `${import.meta.env.BASE_URL}pdfjs/cmaps/`,
+  CMapReaderFactory: CMapReader,
+  StandardFontDataFactory: StandardFontReader,
   cMapPacked: true,
-  standardFontDataUrl: `${import.meta.env.BASE_URL}pdfjs/standard_fonts/`,
+  useWorkerFetch: false,
 }

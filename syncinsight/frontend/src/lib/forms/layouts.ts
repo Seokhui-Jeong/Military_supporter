@@ -1,4 +1,4 @@
-// 서식 원본(data/forms) 위에 값을 올릴 위치. 단위는 PDF 좌표(pt, 왼쪽 위가 0), 원본 크기 595×841.
+// 서식 원본(src/assets/forms) 위에 값을 올릴 위치. 단위는 PDF 좌표(pt, 왼쪽 위가 0), 원본 크기 595×841.
 // 위치는 원본 PDF의 글자 위치와 공식 작성예시에서 잰 값이다. 양식이 바뀌면 여기만 고친다.
 //
 // 항목 종류
@@ -7,6 +7,12 @@
 //   cover : 원본 글자를 흰색으로 가림 (수신처 「○○○」 등을 바꿔 쓸 때)
 //   sign  : 서명 그림
 // value(d)는 화면 값 d로 넣을 글자를 만든다. 빈 값이면 그리지 않는다.
+
+// 서식 원본 PDF: `?url`로 불러오면 빌드할 때 dist/assets/ 에 함께 들어가고 그 주소가 온다 (별도 설정 없음)
+import statementPdf from '../../assets/forms/statement.pdf?url'
+import deferPdf from '../../assets/forms/defer.pdf?url'
+import confirmPdf from '../../assets/forms/confirm.pdf?url'
+import basicDeferPdf from '../../assets/forms/basic-defer.pdf?url'
 
 export const PAGE = { width: 595, height: 841 }
 
@@ -31,7 +37,8 @@ export interface LayoutItem {
   when?: (d: LayoutData) => unknown
 }
 export interface FormLayout {
-  file: string
+  /** 서식 원본 PDF 주소 */
+  url: string
   pages: number[]
   items: LayoutItem[]
 }
@@ -53,7 +60,7 @@ const ymd = (iso: string | undefined): string[] => (iso || '').match(/^(\d{4})-(
 
 /** 개인사유서 (예비군 교육훈련 훈령 별표 8) */
 export const STATEMENT_LAYOUT: FormLayout = {
-  file: 'statement.pdf',
+  url: statementPdf,
   pages: [0],
   items: [
     { kind: 'text', page: 0, x: 195, y: 110.6, size: 10, maxW: 132, value: (d) => d.name },
@@ -84,7 +91,7 @@ const trainingDays = (d: LayoutData): string => {
 
 /** 병역이행일 등 연기신청서 (병역법 시행규칙 별지 제103호의2, 예비군 병력동원훈련) */
 export const DEFER_LAYOUT: FormLayout = {
-  file: 'defer.pdf',
+  url: deferPdf,
   pages: [0, 1],
   items: [
     // 구분: 입영ㆍ소집일 연기 / 병역사항: 예비군(병력동원훈련소집 대상자) / 입영ㆍ소집일 연기란
@@ -131,7 +138,7 @@ const confirmRow = (d: LayoutData): number | undefined => (d.reason_code ? CONFI
 
 /** 직계 존비속 위독, 재난 등 연기사유별 확인서 (병력동원훈련소집 및 전시근로소집 점검 규정 별지 제12호, 동원훈련용) */
 export const CONFIRM_LAYOUT: FormLayout = {
-  file: 'confirm.pdf',
+  url: confirmPdf,
   pages: [0],
   items: [
     { kind: 'text', page: 0, x: 165, y: 152.4, size: 10, maxW: 160, value: (d) => d.name },
@@ -160,7 +167,7 @@ const dotted = (iso: string | undefined): string => { const [y, m, d] = ymd(iso)
 /** 예비군 동원 및 교육훈련 연기원서 (향토예비군 설치법 시행규칙 별지 제19호서식, 학교 기본훈련 등 예비군중대 제출용)
  *  원본 파일은 개정령 별지에서 받은 것이라 맨 위 「[별지 194]」 표시를 가린다. 「중대장 확인」·접수번호 칸은 비워 둔다. */
 export const BASIC_DEFER_LAYOUT: FormLayout = {
-  file: 'basic-defer.pdf',
+  url: basicDeferPdf,
   pages: [0],
   items: [
     { kind: 'cover', page: 0, x: 57, y: 55.5, w: 54, h: 16 },

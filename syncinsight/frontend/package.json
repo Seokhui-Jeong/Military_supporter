@@ -9,6 +9,8 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:spring": "vite --mode spring",
+    "dev:core": "vite --mode core",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "lint": "eslint .",
@@ -20,8 +22,8 @@
     "pdfjs-dist": "4.10.38",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.28.0",
-    "tesseract.js": "5.1.1"
+    "tesseract.js": "5.1.1",
+    "tesseract.js-core": "5.1.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.21.0",

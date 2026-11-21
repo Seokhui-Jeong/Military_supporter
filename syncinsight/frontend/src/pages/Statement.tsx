@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { TabLink } from '../routes/NavProvider'
 import ChatPanel, { type ChatPanelHandle } from '../components/ChatPanel'
 import FormPreview, { SignaturePad } from '../components/FormPreview'
 import ProfileFields from '../components/ProfileFields'
@@ -103,7 +103,7 @@ export default function Statement() {
         <ul>
           <li>개인사유서는 「기타 부득이한 사유」로 연기를 신청할 때 내는 <strong>보조 서류</strong>예요. 이것만으로 연기가 인정되지 않을 수 있어요.</li>
           <li>사실을 증명할 서류(초청장, 발표 일정표, 재직·참가 확인서 등)를 함께 준비하세요.</li>
-          <li>학교 기본훈련은 예비군홈페이지(yebigun1.mil.kr) 연기신청에 첨부해요. 연기 마감·필요 서류는 <Link to="/defer" className={ui.link}>연기신청서</Link> 화면에서 확인하세요.</li>
+          <li>학교 기본훈련은 예비군홈페이지(yebigun1.mil.kr) 연기신청에 첨부해요. 연기 마감·필요 서류는 <TabLink to="/defer" className={ui.link}>연기신청서</TabLink> 화면에서 확인하세요.</li>
         </ul>
       </section>
 
