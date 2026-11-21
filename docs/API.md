@@ -1,7 +1,32 @@
-# API 명세 v0.2 (프론트엔드 ↔ 백엔드 약속)
+# API 명세 v0.3 (프론트엔드 ↔ 백엔드 약속)
 
-기본 주소: `http://localhost:8000/api`  ·  자동 문서: 서버 실행 후 `http://localhost:8000/docs`
 명세를 바꿀 때는 정석희·박현민 둘이 합의하고 이 문서를 먼저 고친다.
+
+## 연결 규칙 (싱크인사이트 3축, 11-21 확정)
+
+「작업 분담·Claude 작업 지시서」 1장 그대로다. 두 사람 합의 없이 바꾸지 않는다.
+
+| 항목 | 값 |
+|---|---|
+| 도구 코드 (toolCode) | `YEBIGUN_HELPER_TOOL` |
+| 화면 경로 (routePath) | `/tools/yebigun-helper` |
+| 화면 → Backend | `/api/tools/yebigun-helper/` + 아래와 같은 뒷부분: `chat`, `codes/{code_type}`, `forms/{form_code}/fields`, `forms/{form_code}/validate`, `training-types`, `defer-reasons`, `deadline`, `schedule`, `schedule/departments` |
+| Backend → Core | `CORE_BASE_URL` + `YEBIGUN_HELPER_CORE_PATH`(`/tools/yebigun-helper`) + 같은 뒷부분. 요청 본문·쿼리는 그대로 넘김 |
+| 성공 응답 | `{"success": true, "code": "…", "message": "…", "data": <Core 응답 그대로>}` |
+| 실패 응답 | `{"success": false, "code": "…", "message": "사용자에게 보여 줄 문장"}`. Core가 죽었을 때도 이 형식 |
+| 인증 | 화면은 토큰이 있으면 `Authorization: Bearer <token>`을 붙인다. Backend는 검사를 플랫폼에 맡기고 자체 인증 코드는 만들지 않는다 |
+| 로컬 포트 | Frontend 5174 · Backend 18082 · Core 8010 |
+| 환경변수 | `CORE_BASE_URL`, `YEBIGUN_HELPER_CORE_PATH`, `OPENAI_API_KEY`, `DATABASE_URL` (값은 제출하지 않음) |
+
+어디로 부르는가 (아래 명세의 `/api/…`는 시연용 주소로 적혀 있다. 뒷부분과 요청·응답 형식은 세 곳 모두 같다)
+
+| 실행 방식 | 주소 | 응답 |
+|---|---|---|
+| 시연용 (루트 `backend/`, `uvicorn backend.app.main:app`) | `http://localhost:8000/api/…` | 아래 명세 그대로 |
+| 싱크인사이트 Core (`syncinsight/core`) | `http://localhost:8010/tools/yebigun-helper/…` | 아래 명세 그대로 |
+| 싱크인사이트 Backend (`syncinsight/backend`) | `http://localhost:18082/api/tools/yebigun-helper/…` | CommonResponse로 감싸서 (`data`에 아래 응답) |
+
+자동 문서: 시연용 `http://localhost:8000/docs`, Core `http://localhost:8010/docs`
 
 ## 구현됨
 

@@ -7,7 +7,8 @@ from core.config import DATABASE_URL
 
 @contextmanager
 def get_conn():
-    with psycopg.connect(DATABASE_URL, row_factory=dict_row) as conn:
+    # DB가 꺼져 있거나 주소가 틀리면 하염없이 기다리지 말고 10초 뒤 오류를 낸다
+    with psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=10) as conn:
         yield conn
 
 

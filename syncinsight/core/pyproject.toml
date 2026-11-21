@@ -1,0 +1,34 @@
+[project]
+name = "syncinsight-tool-yebigun-helper-core"
+version = "0.1.0"
+description = "학생예비군 도우미 — 싱크인사이트 Core 축 (FastAPI, prefix /tools/yebigun-helper)"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+  "fastapi>=0.115.0",
+  "pydantic>=2.10.0",
+  "uvicorn[standard]>=0.34.0",
+  "openai>=2.0",
+  "python-dotenv>=1.0",
+  "psycopg[binary]>=3.2",
+  "pymupdf>=1.24",          # 지식베이스 적재 (PDF 글자 읽기)
+]
+
+[project.optional-dependencies]
+# bge-m3 임베딩 (모델 약 2GB, torch 포함). 문서 검색(search_guide)·적재에 필요하다.
+# 테스트·CI는 EMBED_BACKEND=fake 로 돌기 때문에 기본 설치에서는 뺀다:  poetry install --extras embed
+embed = ["sentence-transformers>=3.0"]
+
+[tool.poetry]
+package-mode = false
+
+[tool.poetry.group.dev.dependencies]
+pytest = ">=8.0.0"
+httpx = ">=0.27"          # FastAPI TestClient
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[build-system]
+requires = ["poetry-core>=2.0.0"]
+build-backend = "poetry.core.masonry.api"
