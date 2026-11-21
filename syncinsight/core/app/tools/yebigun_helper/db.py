@@ -7,6 +7,8 @@ from .config import DATABASE_URL
 
 @contextmanager
 def get_conn():
+    if not DATABASE_URL:
+        raise RuntimeError("DATABASE_URL 환경변수가 없습니다. syncinsight/core/.env 또는 환경변수로 넣어 주세요 (ENV.template.md).")
     # DB가 꺼져 있거나 주소가 틀리면 하염없이 기다리지 말고 10초 뒤 오류를 낸다
     with psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=10) as conn:
         yield conn

@@ -1,0 +1,29 @@
+{
+  "toolCode": "YEBIGUN_HELPER_TOOL",
+  "toolName": "학생예비군 도우미",
+  "toolVersion": "1.0.0",
+  "description": "충남대 학생예비군의 포털 예비군신고·훈련 연기신청서·개인사유서 작성과 학과별 훈련 일정 확인을 돕는 AI 도구",
+  "axes": {
+    "frontend": true,
+    "backend": true,
+    "core": true
+  },
+  "frontend": {
+    "routePath": "/tools/yebigun-helper",
+    "menuName": "학생예비군 도우미"
+  },
+  "backend": {
+    "desiredBasePath": "/api/tools/yebigun-helper",
+    "javaPackage": "kr.co.plani.sysncinsight.api.tools.yebigunhelper"
+  },
+  "core": {
+    "modulePath": "app/tools/yebigun_helper",
+    "routerPrefix": "/tools/yebigun-helper"
+  },
+  "environmentVariables": [
+    "OPENAI_API_KEY",
+    "DATABASE_URL",
+    "CORE_BASE_URL",
+    "YEBIGUN_HELPER_CORE_PATH"
+  ]
+}

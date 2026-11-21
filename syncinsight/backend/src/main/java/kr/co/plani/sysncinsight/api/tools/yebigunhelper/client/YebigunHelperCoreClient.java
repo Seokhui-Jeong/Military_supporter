@@ -35,8 +35,8 @@ public class YebigunHelperCoreClient {
 
     public YebigunHelperCoreClient(
             WebClient.Builder builder,
-            @Value("${tool.yebigun-helper.core-base-url:http://localhost:8000}") String coreBaseUrl,
-            @Value("${tool.yebigun-helper.core-path:/api}") String corePath,
+            @Value("${tool.yebigun-helper.core-base-url:http://localhost:8010}") String coreBaseUrl,
+            @Value("${tool.yebigun-helper.core-path:/tools/yebigun-helper}") String corePath,
             @Value("${tool.yebigun-helper.core-timeout:90s}") Duration timeout) {
         this.coreBaseUrl = stripSlash(coreBaseUrl);
         this.corePath = stripSlash(corePath);
