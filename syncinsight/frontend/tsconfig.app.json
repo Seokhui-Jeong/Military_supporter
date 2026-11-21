@@ -15,10 +15,6 @@
     "noEmit": true,
     "jsx": "react-jsx",
 
-    /* F1: 기존 .js/.jsx는 그대로 두고 빌드한다. F2에서 .ts/.tsx로 바꾸며 checkJs 없이 엄격 검사 */
-    "allowJs": true,
-    "checkJs": false,
-
     /* Linting */
     "strict": true,
     "noUnusedLocals": true,
@@ -26,6 +22,5 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["src"],
-  "exclude": ["src/**/*.test.js"]
+  "include": ["src"]
 }

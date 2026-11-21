@@ -24,7 +24,7 @@ export default tseslint.config(
   },
   {
     // 설정 파일·테스트는 Node에서 돈다
-    files: ['vite.config.ts', 'eslint.config.js', 'src/**/*.test.js'],
+    files: ['vite.config.ts', 'eslint.config.js', 'src/**/*.test.ts'],
     languageOptions: { globals: globals.node },
   },
 )
