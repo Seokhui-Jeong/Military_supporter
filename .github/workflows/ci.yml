@@ -36,8 +36,45 @@ jobs:
           done
       - name: 라이브러리 설치 (테스트에 필요한 것만)
         run: pip install openai python-dotenv "psycopg[binary]" fastapi "uvicorn[standard]" pymupdf pytest httpx
+      - name: 테스트 (시연용 core/·backend/, tests/ 폴더만)
+        run: pytest -q tests
+
+  syncinsight-core:   # 싱크인사이트 Core 축 (syncinsight/core, Python 3.11 + Poetry). 시연용 backend-test와 같은 DB 준비
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: yebigun
+          POSTGRES_DB: yebigun
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d yebigun"
+          --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:yebigun@localhost:5432/yebigun
+      EMBED_BACKEND: fake          # bge-m3 모델 없이 테스트 (poetry install 기본에는 임베딩 라이브러리 없음)
+      PGPASSWORD: yebigun
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: DB 스키마·기초 데이터 적재
+        run: |
+          for f in db/[0-9]*.sql; do
+            psql -h localhost -U postgres -d yebigun -v ON_ERROR_STOP=1 -q -f "$f"
+          done
+      - name: Poetry 설치·라이브러리 설치 (poetry.lock 그대로)
+        working-directory: syncinsight/core
+        run: |
+          pipx install poetry
+          poetry env use python3.11
+          poetry install --no-interaction
       - name: 테스트
-        run: pytest -q
+        working-directory: syncinsight/core
+        run: poetry run pytest -q
 
   frontend-test:
     runs-on: ubuntu-latest

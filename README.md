@@ -53,6 +53,8 @@ python scripts\hello_openai.py       :: OpenAI 연결 (크레딧 소량 사용)
 
 :: 5) 지식베이스 적재 (처음 한 번 + 새 공지가 생길 때). 첫 실행 시 bge-m3 모델(약 2GB)을 내려받음
 python -m core.ingest.ingest_docs
+:: 적재 확인: 조각이 140개 안팎이면 정상 (0이면 가이드 챗봇이 안내문을 못 찾음)
+docker exec yebigun-db psql -U postgres -d yebigun -Atc "SELECT count(*) FROM kb_chunk"
 
 :: 6) 에이전트 대화 시험 / 서버 실행
 python scripts\try_agent.py PORTAL_REPORT
