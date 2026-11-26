@@ -18,7 +18,7 @@
 
 - [x] Frontend — 이 폴더 (`syncinsight/frontend`)
 - [x] Backend — `syncinsight/backend` (Spring Boot 중계, CommonResponse)
-- [x] Core — FastAPI (도우미·검사·일정·코드 조회). 지금은 저장소 루트 `backend/`·`core/`, `syncinsight/core`로 옮기는 중
+- [x] Core — `syncinsight/core` (Python 3.11, FastAPI, Pydantic v2, Poetry. 도우미·검사·일정·코드 조회)
 
 ## 3. 빌드·실행
 
@@ -33,20 +33,25 @@
 
 | 명령 | 넘기는 곳 | 먼저 켤 것 |
 |---|---|---|
-| `npm run dev` | 기존 FastAPI `:8000/api` (Spring 없이, 노트북 시연) | DB, `uvicorn backend.app.main:app` (저장소 루트) |
-| `npm run dev:spring` | Spring 중계 `:18082/api/tools/yebigun-helper` (응답이 CommonResponse) | 위에 더해 `syncinsight/backend`에서 `gradlew bootRun` |
-| `npm run dev:core` | 옮긴 Core `:8010/tools/yebigun-helper` (B1 이후) | 새 Core |
+| `npm run dev:spring` | **3축**: Spring 중계 `:18082` → Core `:8010` (응답이 CommonResponse) | DB, Core(`syncinsight/core`), Backend(`syncinsight/backend` `gradlew bootRun`) |
+| `npm run dev:core` | Core `:8010/tools/yebigun-helper`에 바로 (Spring 없이) | DB, Core(`syncinsight/core`) |
+| `npm run dev` | 시연용 기존 FastAPI `:8000/api` (저장소 루트 `backend/`·`core/`) | DB, 저장소 루트에서 `uvicorn backend.app.main:app` |
+
+3축 실행 순서 (자세한 내용은 `syncinsight/README.md` 3장):
 
 ```bat
-:: 저장소 루트, 가상환경 활성화 상태에서 Core(지금은 기존 FastAPI)를 먼저 켠다
-uvicorn backend.app.main:app --reload
-
-cd syncinsight\frontend
+:: 0) 저장소 루트: DB (PostgreSQL + pgvector)
+docker compose up -d db
+:: 1) syncinsight\core: Core :8010
+poetry run uvicorn app.main:app --port 8010
+:: 2) syncinsight\backend: Backend :18082 (기본 대상이 위 Core)
+gradlew.bat bootRun
+:: 3) syncinsight\frontend: 화면 http://localhost:5174
 npm ci
-npm run dev
+npm run dev:spring
 ```
 
-처음 설치한 컴퓨터에서는 Core의 지식베이스를 한 번 적재해야 가이드 도우미가 공지·안내문을 찾습니다: `python -m core.ingest.ingest_docs`
+처음 설치한 컴퓨터에서는 Core 지식베이스를 한 번 적재해야 가이드 도우미가 공지·안내문을 찾습니다. `syncinsight\core`에서 `poetry run python -m app.tools.yebigun_helper.ingest.ingest_docs` (확인 방법은 `syncinsight/core/README.md`)
 
 ### Backend
 
@@ -54,7 +59,7 @@ npm run dev
 
 ### Core
 
-- Python 3.11.x, Poetry, 명령: `poetry install` — `syncinsight/core` 이동(B1) 후 그 README
+- Python 3.11.x, Poetry, 명령: `poetry install && poetry run pytest` (실행 `poetry run uvicorn app.main:app --port 8010`) — 자세한 내용은 `syncinsight/core/README.md`
 
 ## 4. 환경 변수
 
