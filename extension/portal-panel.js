@@ -1,5 +1,5 @@
 // 포털 화면에 붙는다. 예비군신고 화면이고 도우미에서 보낸 값이 있으면 오른쪽 아래에 「포털 칸에 채우기」 창을 띄운다.
-// 값을 넣는 일은 확장 뒤편(background.js fillPortal)이 한다. 「신고」 버튼은 학생이 직접 누른다.
+// 값을 넣는 일은 확장 뒤편(background.js → fill-portal.js fillPortal)이 한다. 「신고」 버튼은 학생이 직접 누른다.
 (() => {
   if (window.top !== window) return                       // 창은 맨 위 화면에만
   let host = null

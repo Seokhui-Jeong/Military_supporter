@@ -2,10 +2,12 @@
 //   public/yebigun-helper-extension.zip  확장 (dev/ 제외, 압축을 풀면 yebigun-helper-extension/ 폴더)
 //   public/mock-portal.html              포털 입력 연습 화면 (extension/dev/mock-portal.html 복사)
 //   src/lib/extensionInfo.ts             확장 버전·파일 이름 (화면이 씀, 자동 생성)
-// extension/ 을 고치면 이 명령을 다시 돌리고 결과 파일을 함께 커밋한다 (테스트가 버전이 맞는지 확인).
+//   src/lib/bookmarklet.ts               북마클릿 「포털 자동 입력」 javascript: 주소 (fill-portal.js + bookmarklet/runner.js, 자동 생성)
+// extension/ 을 고치면 이 명령을 다시 돌리고 결과 파일을 함께 커밋한다. --check 는 쓰지 않고 맞는지만 본다 (npm test가 실행).
 // 외부 라이브러리 없이 Node 22 기본 기능(zlib)으로 zip을 만든다. 같은 내용이면 같은 zip이 나오도록 날짜를 고정한다.
 import fs from 'node:fs'
 import path from 'node:path'
+import vm from 'node:vm'
 import zlib from 'node:zlib'
 import { fileURLToPath } from 'node:url'
 
@@ -18,7 +20,7 @@ const FOLDER = 'yebigun-helper-extension'
 
 function listFiles(dir, base = '') {
   return fs.readdirSync(dir, { withFileTypes: true })
-    .filter((d) => !(base === '' && d.name === 'dev') && !d.name.startsWith('.'))
+    .filter((d) => !(base === '' && ['dev', 'bookmarklet'].includes(d.name)) && !d.name.startsWith('.'))
     .flatMap((d) => (d.isDirectory() ? listFiles(path.join(dir, d.name), `${base}${d.name}/`) : [`${base}${d.name}`]))
     .sort()
 }
@@ -54,19 +56,59 @@ function makeZip(entries) {
   return Buffer.concat([...locals, cd, end])
 }
 
+/** 확장 파일(ES 모듈)을 Node 설정과 상관없이 읽는다: export를 떼고 vm에서 실행해 이름을 꺼낸다 */
+function loadExtModule(file, names) {
+  const src = fs.readFileSync(path.join(EXT, file), 'utf8').replace(/^\s*import .*$/gm, '').replace(/^export /gm, '')
+  return vm.runInNewContext(`${src}\n;({ ${names.join(', ')} })`, {})
+}
+/** 북마클릿용: 줄 전체 주석과 「공백 2칸 이상 + //」 뒤 주석을 지운다 (줄바꿈은 그대로, 세미콜론 없는 코드라서) */
+const stripComments = (code) => code.split('\n')
+  .filter((l) => !/^\s*\/\//.test(l))
+  .map((l) => l.replace(/\s{2,}\/\/\s.*$/, ''))
+  .join('\n')
+  .replace(/\/\*\*[\s\S]*?\*\//g, '')
+
+const { PORTAL_MAP } = loadExtModule('portal-map.js', ['PORTAL_MAP'])
+const { fillPortal, mergeResults } = loadExtModule('fill-portal.js', ['fillPortal', 'mergeResults'])
+const runner = fs.readFileSync(path.join(EXT, 'bookmarklet/runner.js'), 'utf8')
+const code = stripComments(runner)
+  .replace('__FIELDS__', () => JSON.stringify(PORTAL_MAP.fields))
+  .replace('__FILL__', () => stripComments(fillPortal.toString()))
+  .replace('__MERGE__', () => stripComments(mergeResults.toString()))
+  .trim()
+const bookmarklet = `javascript:${encodeURIComponent(code)}`
+
 const manifest = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8'))
 const files = listFiles(EXT)
 const zip = makeZip(files.map((f) => ({ name: `${FOLDER}/${f}`, data: fs.readFileSync(path.join(EXT, f)) })))
 
-fs.mkdirSync(PUBLIC, { recursive: true })
-fs.writeFileSync(path.join(PUBLIC, ZIP_NAME), zip)
-fs.copyFileSync(path.join(EXT, 'dev/mock-portal.html'), path.join(PUBLIC, 'mock-portal.html'))
-fs.writeFileSync(path.join(FRONT, 'src/lib/extensionInfo.ts'), `// 자동 생성 (npm run sync-extension). 직접 고치지 말 것.
+const outputs = [
+  [path.join(PUBLIC, ZIP_NAME), zip],
+  [path.join(PUBLIC, 'mock-portal.html'), fs.readFileSync(path.join(EXT, 'dev/mock-portal.html'))],
+  [path.join(FRONT, 'src/lib/extensionInfo.ts'), Buffer.from(`// 자동 생성 (npm run sync-extension). 직접 고치지 말 것.
 /** public/ 에 넣은 크롬 확장 버전 (저장소 extension/manifest.json) */
 export const EXT_VERSION = '${manifest.version}'
 /** 확장 zip 파일 이름 (public/) */
 export const EXT_ZIP = '${ZIP_NAME}'
 /** 포털 입력 연습 화면 (public/) */
 export const MOCK_PORTAL = 'mock-portal.html'
-`)
-console.log(`확장 v${manifest.version}: 파일 ${files.length}개 → public/${ZIP_NAME} (${zip.length} bytes), public/mock-portal.html`)
+`)],
+  [path.join(FRONT, 'src/lib/bookmarklet.ts'), Buffer.from(`// 자동 생성 (npm run sync-extension). 직접 고치지 말 것. 원본: extension/fill-portal.js, extension/bookmarklet/runner.js
+/** 북마크바로 끌어다 놓는 「포털 자동 입력」 (설치 없이 포털 칸 채우기). 확장 v${manifest.version}과 같은 칸 채우기 코드 */
+export const BOOKMARKLET = ${JSON.stringify(bookmarklet)}
+`)],
+]
+
+// --check: 쓰지 않고, 저장된 파일이 extension/ 과 맞는지만 확인 (테스트·CI용)
+if (process.argv.includes('--check')) {
+  const stale = outputs.filter(([f, data]) => !fs.existsSync(f) || !fs.readFileSync(f).equals(data)).map(([f]) => path.relative(FRONT, f))
+  if (stale.length) {
+    console.error(`extension/ 과 다름: ${stale.join(', ')} → npm run sync-extension 을 실행하고 함께 커밋하세요`)
+    process.exit(1)
+  }
+  console.log('확장 배포 파일이 extension/ 과 같음')
+} else {
+  fs.mkdirSync(PUBLIC, { recursive: true })
+  for (const [f, data] of outputs) fs.writeFileSync(f, data)
+  console.log(`확장 v${manifest.version}: 파일 ${files.length}개 → public/${ZIP_NAME} (${zip.length} bytes), public/mock-portal.html, 북마클릿 ${bookmarklet.length}자`)
+}

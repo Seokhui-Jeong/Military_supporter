@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import CertificateUpload from '../components/CertificateUpload'
 import ChatPanel from '../components/ChatPanel'
-import ExtensionSend from '../components/ExtensionSend'
+import PortalAutofill from '../components/PortalAutofill'
 import CopyButton from '../components/CopyButton'
 import FormField from '../components/FormField'
 import type { ChatPanelHandle } from '../components/ChatPanel'
@@ -298,7 +298,7 @@ export default function PortalReport() {
             <button type="button" className={ui.btnGhost} onClick={resetAll}>전체 삭제</button>
           </div>
           <p className={ui.help}>포털 화면 순서대로예요. 값을 복사해 포털에 붙여 넣거나 같은 항목을 고르세요. 「신고」 버튼은 직접 누르세요.</p>
-          <ExtensionSend
+          <PortalAutofill
             values={Object.fromEntries(fields.map((f) => [f.field_key, values[f.field_key] || '']))}
             labels={Object.fromEntries(fields.map((f) => [f.field_key, displayValue(f)]))}
           />

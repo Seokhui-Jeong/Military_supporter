@@ -8,7 +8,7 @@
 - 목적: 충남대학교 학생예비군이 포털 예비군신고, 훈련 연기신청서·개인사유서를 빠짐없이 준비하도록 돕는다. 서식 원본에 값을 채워 인쇄하고, 제출 전에 빠진 칸과 증빙을 검사한다.
 - 주요 사용자: 충남대학교 재학생 예비군 (전입·복학생, 훈련 연기가 필요한 학생), 예비군연대 담당자
 - 제공 기능:
-  - 예비군신고: 포털 13개 항목 정리, 병적증명서 PDF 읽기(브라우저 안에서), 입력 검사, 요약표 복사, 크롬 확장으로 포털 칸 채우기(「신고」는 학생이 직접, 확장 내려받기·설치 안내와 포털 입력 연습 화면 포함)
+  - 예비군신고: 포털 13개 항목 정리, 병적증명서 PDF 읽기(브라우저 안에서), 입력 검사, 요약표 복사, 포털 칸 자동 채우기(설치 없는 북마클릿, 선택으로 크롬 확장, 「신고」는 학생이 직접, 포털 입력 연습 화면 포함)
   - 연기신청서: 신청 마감일·D-day, 사유별 인정 기준·증빙 안내, 「병역이행일 등 연기신청서」 채워 인쇄
   - 개인사유서: 6하원칙 입력 → 도우미 초안, 원본 서식(별표 8)에 채워 인쇄
   - 서식 검증: 작성한 서식 또는 직접 쓴 개인사유서 PDF(스캔본 글자 인식 포함)의 빠진 칸·형식 검사
@@ -77,7 +77,7 @@ Frontend에는 비밀값이 없습니다. 둘 다 선택이며 기본값으로 �
 - 기타:
   - 브라우저 기능: `localStorage`(입력값 보관), `window.print`(서식 인쇄·PDF 저장), Web Worker·WebAssembly(PDF 읽기·글자 인식), Clipboard
   - 라이브러리: React 18, pdf.js(`pdfjs-dist`), tesseract.js(+한국어 데이터), Tailwind CSS 4 — 모두 `dist/`에 포함
-  - 크롬 확장(선택): 저장소 `extension/` — 「크롬 확장으로 보내기」로 정리한 값을 포털 칸에 채울 때만. 이 사이트의 `public/`에서 zip으로 내려받는다 (아래 6장)
+  - 포털 자동 입력: 북마클릿(설치 없음)과 크롬 확장(선택)이 저장소 `extension/`의 같은 칸 채우기 코드를 쓴다 (아래 6장)
 
 ## 6. 연동 세부 (가이드 5장)
 
@@ -86,7 +86,8 @@ Frontend에는 비밀값이 없습니다. 둘 다 선택이며 기본값으로 �
 - **화면 전환**: 주소를 바꾸지 않고 한 화면 안에서 탭을 바꾼다 (react-router 없음, `src/routes/`). 위젯이든 `routePath` 페이지든 같은 코드로 돈다. 링크를 새 탭으로 열면 `#defer`처럼 그 탭에서 시작하고, 새로고침하면 마지막으로 보던 탭으로 돌아간다.
 - **정적 파일**: 서식 원본 PDF, 글자 인식(tesseract) 파일, pdf.js 문자표·기본 글꼴을 코드에서 `?url`로 불러와 빌드할 때 `dist/assets/`에 함께 들어간다. 글자 인식 언어 데이터 `kor.traineddata.gz`만 이름을 그대로 둔다 (`vite.config.ts`의 `assetFileNames`).
 
-- **크롬 확장 배포**: 예비군신고 화면이 확장 설치 여부를 확인해, 없으면 설치 안내(zip 받기 → 압축 풀기 → `chrome://extensions`에서 불러오기)를, 옛 버전이면 새 버전 안내를 보여 준다. 파일은 `public/yebigun-helper-extension.zip`과 포털 입력 연습 화면 `public/mock-portal.html`(저장소 `extension/dev/mock-portal.html` 복사)이며, `extension/`을 고치면 `npm run sync-extension`으로 다시 만들어 함께 커밋한다. 둘이 어긋나면 `npm test`가 실패한다 (`src/lib/extensionInfo.test.ts`).
+- **포털 자동 입력** (`src/components/PortalAutofill.tsx`): 기본은 설치가 필요 없는 북마클릿 「포털 자동 입력」(북마크바에 한 번 끌어다 놓기 → 「포털 입력값 복사」 → 포털에서 북마크 누르고 붙여넣기). 크롬 확장이 깔려 있으면 「크롬 확장으로 보내기」도 보이고, 없으면 확장 설치(zip)는 접힌 칸에 둔다. 「포털 입력 연습하기」는 사이트 안 모의 포털 `public/mock-portal.html`.
+- **확장·북마클릿 파일 만들기**: `npm run sync-extension`이 저장소 `extension/`에서 `public/yebigun-helper-extension.zip`, `public/mock-portal.html`, `src/lib/bookmarklet.ts`, `src/lib/extensionInfo.ts`를 만든다. `extension/`을 고치면 다시 돌려 함께 커밋한다. 어긋나면 `npm test`가 실패한다 (`sync-extension.mjs --check`).
 
 ## 7. 브라우저 저장 항목 (개인정보)
 
@@ -118,7 +119,7 @@ src/
 ├─ data/                가이드 내용
 └─ assets/forms/        서식 원본 PDF 4개
 public/                  그대로 내려주는 파일: 크롬 확장 zip, 포털 입력 연습 화면 (npm run sync-extension이 만듦)
-scripts/sync-extension.mjs  extension/ → public/ 복사·압축
+scripts/sync-extension.mjs  extension/ → public/ 복사·압축, 북마클릿 만들기
 ```
 
 ## 9. 기술 기준
