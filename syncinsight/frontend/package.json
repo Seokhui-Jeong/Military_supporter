@@ -15,7 +15,8 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc -b",
-    "test": "vitest run"
+    "test": "vitest run",
+    "sync-extension": "node scripts/sync-extension.mjs"
   },
   "dependencies": {
     "@tesseract.js-data/kor": "1.0.0",

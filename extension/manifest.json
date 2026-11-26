@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "학생예비군 도우미 - 포털 입력",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "학생예비군 도우미에서 정리한 예비군정보를 충남대 포털 예비군신고 화면 칸에 채웁니다. 「신고」 버튼은 직접 누르세요.",
   "permissions": ["storage", "scripting"],
   "host_permissions": ["https://*.cnu.ac.kr/*", "http://localhost/*", "http://127.0.0.1/*"],

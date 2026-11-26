@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>포털 입력 연습 - 예비군신고 (모의 포털)</title>
+  <!--
+    확장 시험·연습용 모의 화면 (도우미 사이트의 /mock-portal.html 로도 열림, syncinsight/frontend scripts/sync-extension.mjs가 복사).
+    2026-11-19 포털 조사 결과(eXBuilder6 계열 구조)를 흉내 낸다. 실제 포털 코드·데이터가 아니다.
+    - 제목(div.cl-text)과 칸이 HTML로 이어지지 않고 위치(absolute)로만 나란함
+    - 글자 칸 .cl-inputbox, 날짜 칸 .cl-dateinput, 선택 상자 .cl-combobox (목록은 body에 따로 열림)
+    - 처음에는 모든 칸이 .cl-disabled (수정 불가) → 「수정」을 눌러야 입력 가능
+    - 군별·계급을 바꾸면 주특기 목록을 0.3초 뒤 다시 불러옴
+  -->
+  <style>
+    body { font: 13px 'Malgun Gothic', sans-serif; margin: 0; }
+    .cl-layout { position: relative; width: 760px; height: 440px; margin: 20px; border: 1px solid #ccc; }
+    .cl-text.lab { position: absolute; width: 90px; height: 26px; line-height: 26px; text-align: right; color: #333; }
+    .cl-control { position: absolute; height: 26px; border: 1px solid #999; box-sizing: border-box; background: #fff; }
+    .cl-control input { border: 0; width: 100%; height: 100%; padding: 0 6px; box-sizing: border-box; font: inherit; }
+    .cl-control.cl-disabled { background: #eee; }
+    .cl-control.cl-disabled input { background: #eee; pointer-events: none; }
+    .cl-combobox .cl-preventinput { padding: 0 6px; line-height: 24px; cursor: pointer; height: 100%; }
+    .cl-combobox-list { position: absolute; background: #fff; border: 1px solid #555; z-index: 10; max-height: 160px; overflow: auto; }
+    .cl-combobox-list .cl-text { padding: 3px 8px; cursor: pointer; } .cl-combobox-list .cl-text:hover { background: #def; }
+    .btns { margin: 0 20px; } h1 { margin: 16px 20px 0; font-size: 18px; }
+    .guide { margin: 8px 20px 0; padding: 10px 14px; max-width: 732px; background: #fff4e0; border: 1px solid #e8c98a; border-radius: 6px; line-height: 1.6; }
+    .guide ol { margin: 4px 0 0; padding-left: 20px; } #note { margin: 8px 20px; color: #9a5b00; }
+  </style>
+</head>
+<body>
+  <h1>예비군신고 (모의 포털)</h1>
+  <div class="guide">
+    <strong>포털 입력 연습 화면이에요.</strong> 실제 충남대 포털이 아니며, 여기서 「신고」를 눌러도 아무 데도 신고되지 않아요.
+    <ol>
+      <li>도우미 「예비군신고」 화면에서 「크롬 확장으로 보내기」를 누른다</li>
+      <li>이 화면의 「수정」을 눌러 칸을 입력할 수 있게 한다 (실제 포털도 처음에는 칸이 잠겨 있어요)</li>
+      <li>오른쪽 아래 「학생예비군 도우미」 창의 「포털 칸에 채우기」를 누르고, 칸에 값이 맞게 들어갔는지 본다</li>
+    </ol>
+  </div>
+  <div class="cl-layout" id="form"></div>
+  <div class="btns"><button id="edit">수정</button> <button id="submit">신고</button></div>
+  <p id="note"></p>
+  <script>
+    const MOS = { '공군|병사': ['항공기전기장치정비', '항공기기체정비', '항공기기관정비'], '육군|병사': ['(1111) 소총', '(1714) 교환기 정비'] }
+    const RANK_GROUP = { 이병: '병사', 일병: '병사', 상병: '병사', 병장: '병사', 중사: '부사관' }
+    const state = {}
+    const ROWS = [
+      ['군별', 'combo', ['육군', '해군', '공군', '해군(해병대)']], ['군번', 'text'],
+      ['계급', 'combo', ['이병', '일병', '상병', '병장', '중사']], ['역종', 'combo', ['예비역', '보충역', '지원자']],
+      ['주특기', 'search', []], ['병과', 'search', ['항공무기정비', '항공통제', '보병']],
+      ['전역구분', 'combo', ['만기전역', '의가사', '소집해제']], ['전역직책', 'text'],
+      ['입대일자', 'date'], ['전역일자', 'date'], ['전역부대', 'text'], ['전입일자', 'date'], ['전입사유', 'text'],
+    ]
+    const form = document.getElementById('form')
+    const controls = []
+    ROWS.forEach(([title, kind, opts], i) => {
+      const col = i % 2, row = Math.floor(i / 2)
+      const x = 10 + col * 370, y = 14 + row * 56
+      // 제목과 칸을 일부러 다른 부모·다른 순서로 둔다 (실제 포털처럼 HTML로 이어지지 않게)
+      const lab = document.createElement('div'); lab.className = 'cl-text lab'; lab.textContent = title
+      lab.style.left = x + 'px'; lab.style.top = y + 'px'
+      const c = document.createElement('div')
+      c.style.left = x + 100 + 'px'; c.style.top = y + 'px'; c.style.width = '230px'
+      c.dataset.title = title
+      if (kind === 'text' || kind === 'date') {
+        c.className = `cl-control ${kind === 'date' ? 'cl-dateinput' : 'cl-inputbox'} cl-disabled`
+        const inp = document.createElement('input'); inp.className = 'cl-text'; inp.type = 'text'
+        inp.addEventListener('change', () => { state[title] = inp.value })
+        c.appendChild(inp)
+      } else {
+        c.className = 'cl-control cl-combobox cl-disabled'
+        c.dataset.opts = JSON.stringify(opts)
+        if (kind === 'search') {
+          c.setAttribute('role', 'combobox')
+          const inp = document.createElement('input'); inp.className = 'cl-text'
+          inp.addEventListener('input', () => openList(c, inp.value))
+          c.appendChild(inp)
+        } else {
+          const d = document.createElement('div'); d.className = 'cl-text cl-preventinput'; d.setAttribute('role', 'combobox')
+          c.appendChild(d)
+          c.addEventListener('click', () => openList(c, ''))
+        }
+      }
+      controls.push(c)
+      form.prepend(c); form.appendChild(lab)
+    })
+    function openList(c, filter) {
+      if (c.classList.contains('cl-disabled')) return
+      document.querySelectorAll('.cl-combobox-list').forEach((l) => l.remove())
+      const opts = JSON.parse(c.dataset.opts).filter((o) => !filter || o.includes(filter))
+      const list = document.createElement('div'); list.className = 'cl-combobox-list'
+      const r = c.getBoundingClientRect()
+      list.style.left = r.left + scrollX + 'px'; list.style.top = r.bottom + scrollY + 'px'; list.style.width = r.width + 'px'
+      opts.forEach((o) => {
+        const it = document.createElement('div'); it.className = 'cl-text'; it.textContent = o
+        it.addEventListener('mousedown', (e) => e.preventDefault())
+        it.addEventListener('click', () => { choose(c, o); list.remove() })
+        list.appendChild(it)
+      })
+      document.body.appendChild(list)
+    }
+    function choose(c, o) {
+      const t = c.dataset.title
+      const inp = c.querySelector('input'); if (inp) inp.value = o; else c.querySelector('.cl-preventinput').textContent = o
+      state[t] = o
+      if (t === '군별' || t === '계급') {              // 주특기 목록 다시 불러오기 (0.3초 뒤)
+        const mos = controls.find((x) => x.dataset.title === '주특기')
+        mos.dataset.opts = '[]'; mos.querySelector('input').value = ''; delete state['주특기']
+        setTimeout(() => { mos.dataset.opts = JSON.stringify(MOS[`${state['군별']}|${RANK_GROUP[state['계급']]}`] || []) }, 300)
+      }
+    }
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.cl-combobox-list').forEach((l) => l.remove()) })
+    document.getElementById('edit').onclick = () => controls.forEach((c) => c.classList.remove('cl-disabled'))
+    document.getElementById('submit').onclick = () => {
+      window.__submitted = true
+      document.getElementById('note').textContent = '연습 화면이라 신고되지 않았어요. 실제 포털에서는 값을 확인한 뒤 「신고」를 직접 누르세요.'
+    }
+    window.__state = state
+  </script>
+</body>
+</html>

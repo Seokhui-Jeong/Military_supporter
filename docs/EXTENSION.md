@@ -87,4 +87,5 @@ WBS: 포털 자동입력 크롬 확장 (11-24~11-28, 정석희). 요구사항 FR
   - 날짜 칸 모양(`YYYY-MM-DD`/`YYYYMMDD`), 선택 상자 목록이 열리는지, 주특기 거르기가 되는지
 - [ ] 선택 상자 목록이 길어 일부만 그려지는 경우(가상 스크롤) 대응
 - [x] 싱크인사이트용 화면 개발 주소(localhost:5174)를 `HELPER_ORIGINS`에 추가 (manifest는 localhost 모든 포트라 그대로)
-- [ ] 싱크인사이트 플랫폼 주소를 `HELPER_ORIGINS`·`manifest.json`에 추가 (주소를 받은 뒤)
+- [ ] 싱크인사이트 플랫폼 주소를 `HELPER_ORIGINS`·`manifest.json`에 추가 (주소를 받은 뒤). 포털 입력 연습 화면(`/mock-portal.html`)도 그 주소에서 쓰려면 `portal-map.js` `urls`에 추가
+- [x] v0.3 (11-26): 도우미 예비군신고 화면에서 확장 zip 내려받기·설치 안내·새 버전 안내, 포털 입력 연습 화면을 도우미 사이트에서 열기 (`syncinsight/frontend` `npm run sync-extension`)

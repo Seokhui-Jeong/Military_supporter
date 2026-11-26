@@ -14,7 +14,8 @@
 
 export const PORTAL_MAP = {
   status: 'REAL',
-  urls: ['^https://cnuit\\.cnu\\.ac\\.kr/', '^http://(localhost|127\\.0\\.0\\.1):4174/'],   // 4174 = 개발용 모의 포털
+  // 실제 포털, 개발용 모의 포털(4174), 도우미 사이트의 포털 입력 연습 화면(/mock-portal.html)
+  urls: ['^https://cnuit\\.cnu\\.ac\\.kr/', '^http://(localhost|127\\.0\\.0\\.1):4174/', '^http://(localhost|127\\.0\\.0\\.1)(:\\d+)?/(.*/)?mock-portal\\.html'],
   pageText: '예비군',
   fields: [
     { key: 'branch', label: '군별', kind: 'combo', wait: 600 },
