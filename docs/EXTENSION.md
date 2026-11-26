@@ -18,7 +18,7 @@ WBS: 포털 자동입력 크롬 확장 (11-24~11-28, 정석희). 요구사항 FR
    └ chrome.runtime.sendMessage SAVE → [background.js] 주소 확인 → storage.session (30분)
 [포털 예비군신고 화면] portal-panel.js: 주소·「예비군」 글자 확인 → 오른쪽 아래 창
    └ 「포털 칸에 채우기」 → background.js → chrome.scripting.executeScript(world:'MAIN', 모든 프레임)
-       └ fillPortal(): portal-map.js의 칸마다
+       └ fillPortal() (fill-portal.js, 북마클릿과 공유): portal-map.js의 칸마다
             1) component 있으면 화면 프레임워크 부품 API ($p.getComponentById(id).setValue)
             2) 아니면 CSS selector로 칸 찾기 → select는 포털 코드(AML…)로, 없으면 이름으로 고름 → input/change 이벤트
        └ 칸별 결과(넣음 / 칸을 못 찾음 / 선택지에 없음)를 창에 표시
@@ -87,4 +87,6 @@ WBS: 포털 자동입력 크롬 확장 (11-24~11-28, 정석희). 요구사항 FR
   - 날짜 칸 모양(`YYYY-MM-DD`/`YYYYMMDD`), 선택 상자 목록이 열리는지, 주특기 거르기가 되는지
 - [ ] 선택 상자 목록이 길어 일부만 그려지는 경우(가상 스크롤) 대응
 - [x] 싱크인사이트용 화면 개발 주소(localhost:5174)를 `HELPER_ORIGINS`에 추가 (manifest는 localhost 모든 포트라 그대로)
-- [ ] 싱크인사이트 플랫폼 주소를 `HELPER_ORIGINS`·`manifest.json`에 추가 (주소를 받은 뒤)
+- [ ] 싱크인사이트 플랫폼 주소를 `HELPER_ORIGINS`·`manifest.json`에 추가 (주소를 받은 뒤). 포털 입력 연습 화면(`/mock-portal.html`)도 그 주소에서 쓰려면 `portal-map.js` `urls`에 추가
+- [x] v0.3 (11-26): 설치 없이 쓰는 북마클릿 「포털 자동 입력」(학생 기본 방법, 같은 프레임 주소의 iframe 포함), 칸 채우기 코드를 `fill-portal.js`로 분리해 확장과 공유, 확장 zip 내려받기·새 버전 안내(선택), 포털 입력 연습 화면을 도우미 사이트에서 열기 (`syncinsight/frontend` `npm run sync-extension`)
+- [ ] 실제 포털에서 북마클릿 확인: 포털의 보안 정책(CSP)이 북마클릿을 막는지, 칸이 다른 주소의 프레임에 있는지 (신고 기간에)
