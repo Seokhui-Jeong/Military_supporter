@@ -15,6 +15,7 @@
 from fastapi import APIRouter
 
 from .api import chat, codes, defer, forms, schedule
+from .embedding import warm_up
 
 router = APIRouter(prefix="/tools/yebigun-helper")
 for _api in (chat, codes, forms, defer, schedule):
@@ -24,3 +25,7 @@ for _api in (chat, codes, forms, defer, schedule):
 @router.get("/health", tags=["health"])
 def health():
     return {"status": "ok"}
+
+
+# 서버가 이 라우터를 가져올 때(로컬 app/main.py든 플랫폼 main.py든) bge-m3를 미리 올린다. 별도 스레드라 기동을 막지 않는다.
+warm_up()

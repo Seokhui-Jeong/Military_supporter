@@ -65,6 +65,7 @@ docker exec yebigun-db psql -U postgres -d yebigun -Atc "SELECT count(*) FROM kb
 poetry run uvicorn app.main:app --reload --port 8010
 ```
 
+- 켜지면 bge-m3를 별도 스레드에서 미리 불러온다. 로그에 `bge-m3 미리 불러오기 완료`가 뜬 뒤에 질문하면 첫 답도 바로 나온다 (노트북에서 수십 초)
 - 정상 기동: `Uvicorn running on http://127.0.0.1:8010`, 확인: `Invoke-RestMethod http://localhost:8010/tools/yebigun-helper/health` → `status: ok`
 - API 문서: `http://localhost:8010/docs`
 - 화면과 함께: `syncinsight\frontend`에서 `npm run dev:core` (화면 → Core 직결) 또는 Spring(18082)을 `CORE_BASE_URL=http://localhost:8010`, `YEBIGUN_HELPER_CORE_PATH=/tools/yebigun-helper`로 켠 뒤 `npm run dev:spring`
@@ -86,6 +87,7 @@ $env:EMBED_BACKEND="fake"; poetry run pytest -q
 | `EMBED_BACKEND` | 임베딩 방식. 운영은 `bge-m3`, 테스트만 `fake` (선택, 기본 `bge-m3`) | `bge-m3` |
 | `EMBED_MODEL` | 임베딩 모델 이름 (선택, DB `vector(1024)`와 차원이 같아야 함) | `BAAI/bge-m3` |
 | `SCHOOL_CODE` | 학교 코드 (선택, 기본 `CNU`) | `CNU` |
+| `EMBED_WARMUP` | 켜질 때 bge-m3를 미리 불러올지 (선택, 기본 `1`, 끄려면 `0`). 켠 직후 첫 질문이 느려지는 것을 막는다 | `1` |
 | `KB_DATA_DIR` | 지식베이스 적재 대상 폴더 (선택, 적재 스크립트만 사용, 기본 저장소 `data/raw`) | `C:\...\data\raw` |
 
 실값은 제출하지 않는다. 로컬에서는 `syncinsight\core\.env`에 두고, 이미 설정된 환경변수가 있으면 그것이 우선한다.
