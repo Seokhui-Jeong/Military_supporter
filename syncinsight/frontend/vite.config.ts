@@ -8,11 +8,11 @@ import tailwindcss from '@tailwindcss/vite'
 /** 화면은 늘 /api/tools/yebigun-helper/... 로 부른다. 개발 서버가 그 요청을 어디로 넘길지 (npm run dev / dev:spring / dev:core) */
 const API = '/api/tools/yebigun-helper'
 const TARGETS = {
-  // 기본: 지금 Core인 기존 FastAPI(:8000)의 /api 로 바로 (Spring 없이 노트북 시연)
+  // 기본(npm run dev): 시연용 기존 FastAPI(:8000, 저장소 루트 backend/·core/)의 /api 로 바로
   fastapi: { target: 'http://localhost:8000', prefix: '/api' },
-  // Spring 중계 서버(:18082)를 거쳐서 → 응답이 CommonResponse로 감싸져 온다
+  // 3축(npm run dev:spring): Spring 중계 서버(:18082, 기본 대상 Core :8010)를 거쳐서 → 응답이 CommonResponse로 감싸져 온다
   spring: { target: 'http://localhost:18082', prefix: API },
-  // Core를 싱크인사이트 구조(app/tools/yebigun_helper, :8010)로 옮긴 뒤 바로
+  // npm run dev:core: 싱크인사이트 Core(syncinsight/core, :8010)에 Spring 없이 바로
   core: { target: 'http://localhost:8010', prefix: '/tools/yebigun-helper' },
 } as const
 type Via = keyof typeof TARGETS
