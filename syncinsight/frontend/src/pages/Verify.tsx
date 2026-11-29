@@ -30,13 +30,13 @@ function savedForms(): SavedForm[] {
       : base
   })()
   return [
-    { code: 'PORTAL_REPORT', title: '예비군신고', link: '/report', values: report, has: Object.keys(report).some((k) => !k.startsWith('_') && k !== 'transfer_date' && report[k]) },
     { code: 'DEFER_APPLICATION', title: '연기신청서', link: '/defer', values: deferValues, has: Boolean(defer && (defer.training_type || defer.reason_code || defer.reason_text)) },
     {
       code: 'PERSONAL_STATEMENT', title: '개인사유서', link: '/statement',
       values: { name: profile.name, birth_date: profile.birth_date, email: profile.email, phone: profile.phone, reason_text: statement?.reason_text, write_date: todayIso() },
       has: Boolean(statement?.reason_text),
     },
+    { code: 'PORTAL_REPORT', title: '예비군신고', link: '/report', values: report, has: Object.keys(report).some((k) => !k.startsWith('_') && k !== 'transfer_date' && report[k]) },
   ]
 }
 

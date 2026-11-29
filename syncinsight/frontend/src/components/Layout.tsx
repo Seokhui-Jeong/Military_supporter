@@ -3,9 +3,9 @@ import { TabLink } from '../routes/NavProvider'
 import { cx, ui } from '../ui'
 
 const MENU = [
-  { to: '/report', label: '예비군신고' },
   { to: '/defer', label: '연기신청서' },
   { to: '/statement', label: '개인사유서' },
+  { to: '/report', label: '예비군신고' },
   { to: '/verify', label: '서식 검증' },
   { to: '/guide', label: '가이드' },
 ]
