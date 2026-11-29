@@ -7,9 +7,9 @@ import { KEYS, load } from '../lib/storage'
 import { ui } from '../ui'
 
 const TASKS = [
-  { to: '/report', no: '①', title: '예비군신고', desc: '포털 예비군신고 13개 항목을 미리 정리하고 검사해요.', ready: true },
-  { to: '/defer', no: '②', title: '연기신청서', desc: '마감일을 계산하고 사유에 맞는 증빙을 안내해요. 동원훈련 연기신청서도 출력해요.', ready: true },
-  { to: '/statement', no: '③', title: '개인사유서', desc: '6하원칙으로 사유서를 쓰고 원본 서식에 채워 출력해요.', ready: true },
+  { to: '/defer', no: '①', title: '연기신청서', desc: '마감일을 계산하고 사유에 맞는 증빙을 안내해요. 동원훈련 연기신청서도 출력해요.', ready: true },
+  { to: '/statement', no: '②', title: '개인사유서', desc: '6하원칙으로 사유서를 쓰고 원본 서식에 채워 출력해요.', ready: true },
+  { to: '/report', no: '③', title: '예비군신고', desc: '학생예비군 전입신고: 포털 예비군신고 13개 항목을 미리 정리하고 검사해요.', ready: true },
   { to: '/verify', no: '④', title: '서식 검증', desc: '작성한 서식이나 직접 쓴 개인사유서의 빠진 칸과 증빙을 확인해요.', ready: true },
 ]
 
@@ -63,7 +63,7 @@ export default function Home() {
     <div>
       <section>
         <h1 className={ui.h1}>무엇을 도와드릴까요?</h1>
-        <p className={ui.heroText}>충남대학교 학생예비군 신고와 훈련 연기 서류를 준비해요.</p>
+        <p className={ui.heroText}>예비군 훈련 연기 서류를 준비하고, 충남대학교 학생예비군 신고를 도와요.</p>
       </section>
       <NextTraining />
       <div className={ui.cards}>
