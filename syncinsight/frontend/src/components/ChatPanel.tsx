@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import type { ApplyUpdates, ModeCode, Proposal as ProposalData, ResolveUpdates } from '../types'
 import { sendChat } from '../api/client'
 import Proposal from './Proposal'
+import RichText from './RichText'
 import { KEYS, load, remove, save } from '../lib/storage'
 import { looksLikeSensitiveNumber } from '../lib/validation'
 import { cx, ui } from '../ui'
@@ -126,7 +127,7 @@ const ChatPanel = forwardRef<ChatPanelHandle, Props>(function ChatPanel(
         )}
         {messages.map((m, i) => (
           <div key={i} className={cx(ui.bubble, m.failed ? ui.bubbleFailed : m.role === 'user' ? ui.bubbleUser : ui.bubbleAssistant)}>
-            {m.content}
+            {m.role === 'assistant' ? <RichText text={m.content} /> : m.content}
             {m.tools && m.tools.length > 0 && <span className={ui.tools}>조회: {m.tools.join(', ')}</span>}
             {m.proposal && m.proposal.rows.length > 0 && (
               <Proposal proposal={m.proposal} applied={m.applied} onApply={() => apply(i)} />
