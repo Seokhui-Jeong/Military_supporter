@@ -1,7 +1,7 @@
 # 제출 전 검증 결과
 
 도구: 학생예비군 도우미 (`YEBIGUN_HELPER_TOOL`) · 싱크인사이트 외부 도구 개발 가이드 부록 A.4 양식
-FE 칸은 정석희, BE·Core·API 칸은 박현민이 채운다. 제출 직전(11-30~12-01 3축 최종 확인 때, 최종 발표 12-03) 한 번 더 돌려 날짜를 고친다.
+FE 칸은 정석희, BE·Core·API 칸은 박현민이 채웠다. 아래 표는 11-21~22 규격 제출 때 기록이고, 최종 발표 전 다시 돌린 결과는 맨 아래 「최종 점검 (2026-11-29)」에 있다.
 
 | 단계 | 명령 | 결과 | 비고 |
 |------|------|------|------|
@@ -27,3 +27,14 @@ FE 칸은 정석희, BE·Core·API 칸은 박현민이 채운다. 제출 직전(
 - 버전 (가이드 7.1 3단계): `backend/build.gradle` Java 17·Spring Boot 3.3.10, `core/pyproject.toml` Python >=3.11,<3.12·FastAPI·Pydantic v2·poetry-core
 - CI: GitHub Actions `syncinsight-backend`(`./gradlew build`)·`syncinsight-core`(Poetry + PostgreSQL, `poetry run pytest`) 작업이 PR마다 실행
 - Core 지식베이스: 적재 후 조각 141개 (노트북, 11-21). 0개면 가이드 도우미가 안내문을 찾지 못하므로 설치 순서에 적재 확인을 넣음 (`core/README.md`)
+
+## 최종 점검 (2026-11-29, 최종 발표 전)
+
+| 단계 | 명령 | 결과 | 비고 |
+|------|------|------|------|
+| FE lint·test·build | `npm run lint`, `npm test`, `npm run build` | PASS | 테스트 49개 통과 (도우미 답의 굵은 글씨 처리 테스트 2개 추가, PR #36) |
+| Core test | `poetry run pytest` | PASS | 71개 통과 |
+| 초기 버전 test | 저장소 루트 `python -m pytest` | PASS | 73개 통과 (`tests/`, 루트 `core/`·`backend/`) |
+| 3축 연동 | 노트북 DB → Core :8010 → Spring :18082 → 화면 :5174 | PASS | 화면 7개 정상, 응답 30~50ms, AI 도우미 첫 답변 정상 |
+| 실사용 점검표 | `docs/QA_CHECKLIST.md` 자동 점검 | PASS | PC 23/23, 모바일 23/23 |
+| AI 평가 | `python scripts/run_eval.py` | 28/30 | 실패 2개(VER-03, RPT-10)는 채점 문구 차이이고 답 내용은 정확 (`eval/results/20261129_1758.csv`) |
