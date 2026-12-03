@@ -1,91 +1,130 @@
 # 학생예비군 도우미 (Military_supporter)
 
-충남대학교 학생예비군을 위한 서식 도우미. 예비군신고 서식 자동 입력, 훈련 연기신청서·개인사유서 작성, 서식 검증, 학생예비군 문답을 하나의 에이전트(화면별 모드)로 처리합니다.
+예비군 연기 서류 준비부터 충남대학교 학생예비군 신고까지 한 곳에서 돕는 웹 서비스입니다.
+포털 예비군신고 입력, 훈련 연기신청서·개인사유서 작성, 제출 전 서식 검증, 학과별 훈련 일정 안내를 화면별 AI 도우미와 함께 제공합니다.
 
-- 팀: CNU T1 (정석희 — 프론트엔드·기획, 박현민 — 백엔드·DB)
-- 구성: React · FastAPI · PostgreSQL 16 + pgvector · OpenAI `gpt-6-luna` (개인사유서는 `gpt-6.1-terra`) · 임베딩 `bge-m3`
+- 팀: CNU T1 (실무프로젝트랩2) — 정석희(팀장, 프론트엔드·기획), 박현민(백엔드·DB)
+- 기간: 2026-11-05 ~ 2026-12-03 (12-03 최종 발표·시연)
+- **최종 버전은 `syncinsight/` 폴더입니다.** 화면(React) → 중계 서버(Spring Boot) → Core(FastAPI) → DB(PostgreSQL) 구조이며, 발표 시연도 이 구성으로 했습니다. 저장소 루트의 `frontend/`·`backend/`·`core/`는 처음 만든 버전입니다 (아래 「폴더 구조」).
+
+## 주요 기능과 사용법
+
+| 화면 | 대상 | 사용법 |
+|---|---|---|
+| 연기신청서 | 모든 예비군 | 훈련 종류와 훈련일을 넣으면 연기 신청 마감일을 계산한다. 연기 사유를 고르면 인정 기준과 준비할 증빙이 나오고, 「출력」으로 병역이행일 등 연기신청서(동원훈련은 연기원서·확인서 포함)를 원본 서식에 채워 인쇄한다. |
+| 개인사유서 | 모든 예비군 | 6하원칙 칸을 채우면 도우미가 사유 문장을 다듬고, 원본 서식에 채워 PDF로 출력한다. 내 정보는 연기신청서와 함께 쓴다. |
+| 예비군신고 | 충남대 학생예비군 | 병적증명서 PDF를 올리면 브라우저 안에서 읽어 포털 13개 항목을 포털 드롭박스 코드에 맞춰 채운다. 못 찾은 주특기는 도우미에게 물어 넣는다. 「입력 검사」 후 「포털 입력값 복사」 → 포털 화면에서 북마클릿 「포털 자동 입력」을 누르면 칸이 채워진다. 「신고」 버튼은 학생이 직접 누른다. 처음이면 「포털 입력 연습하기」에서 먼저 해 본다. |
+| 서식 검증 | 모든 예비군 | 작성한 연기신청서·개인사유서(PDF·이미지)를 올리면 빠진 칸, 날짜·전화번호 형식, 사유와 증빙이 맞는지를 오류·경고·통과로 보여 준다. |
+| 가이드 | 충남대 학생예비군 | 학과를 고르면 학과 훈련 일정과 학과 구분 없는 회차를 보여 준다. 전역 연도로 연차를 계산하고, 준비물 체크리스트·훈련 연기 방법·자주 묻는 질문을 정리했다. |
+| AI 도우미 | 모든 화면 | 화면 오른쪽에서 질문하면 공지·안내문을 찾아 근거와 함께 답한다. 군번·주민등록번호는 보내지 못하게 막는다. |
+
+## 시스템 구성
+
+| 구성 | 기술 (버전) | 역할 |
+|---|---|---|
+| 화면 `syncinsight/frontend` | React 18.3, TypeScript 5.7, Vite 6.4, Tailwind CSS 4.3, pdf.js 4.10, Tesseract.js 5.1 | 화면 7개, PDF 읽기·글자 인식·서식 출력 (브라우저 안) |
+| 중계 서버 `syncinsight/backend` | Spring Boot 3.3.10, Java 17, Gradle 8.13 | 화면 요청을 Core로 전달, 응답 형식(CommonResponse) 통일 |
+| Core `syncinsight/core` | Python 3.11, FastAPI 0.165, Pydantic 2, OpenAI SDK, sentence-transformers | AI 에이전트, 도구 함수, 업무 규칙, 지식베이스 검색 |
+| DB `db/`, `docker-compose.yml` | PostgreSQL 16 + pgvector + pg_trgm (Docker) | 포털 코드표, 연기 규칙·서식 항목, 학과 훈련 일정, 지식베이스 벡터 |
+| AI 모델 | gpt-6-luna (문답), gpt-6.1-terra (개인사유서), bge-m3 (임베딩) | 화면(모드)별 지시문과 모델은 DB `agent_mode` 테이블 |
+
+## 기술 선택 근거
+
+- **개인정보 파일은 브라우저 안에서만 처리 (pdf.js, Tesseract.js)**: 병적증명서·서식 PDF에는 군번·주민등록번호가 있어서 서버로 보내지 않는다. 글자 추출·인식과 서식 출력을 모두 브라우저에서 하고, 서버와 DB에는 개인정보를 저장하지 않는다.
+- **틀리면 안 되는 값은 모델이 아니라 도구가 DB에서 찾음**: 연기 마감일, 연기 사유·증빙, 포털 군 코드, 학과 훈련 일정은 도구 5개(`calc_deadline`, `check_defer_reason`, `find_military_code`, `lookup_schedule`, `search_guide`)가 DB에서 가져온다. 모델은 도구 결과를 설명만 한다.
+- **근거가 있는 답 (RAG: bge-m3 + pgvector)**: 학생예비군 안내는 공지 PDF 여러 개에 흩어져 있다. 공지를 141조각으로 나눠 다국어 임베딩 모델 bge-m3로 검색하고, 답변에 근거 문서를 붙인다. 코드표·일정·벡터를 PostgreSQL 하나에서 관리하려고 pgvector를 썼다.
+- **화면별 지시문·모델을 DB에 둠**: 예비군신고·연기·개인사유서·서식 검증·가이드마다 필요한 말투와 도구가 달라 모드를 나눴다. 모델과 지시문을 `agent_mode` 테이블에서 바꾸므로 코드를 고치지 않고 교체·비교할 수 있고, 바꾼 뒤에는 AI 평가 30문항(`eval/`)으로 다시 확인한다.
+- **포털 자동 입력은 북마클릿**: 처음에는 크롬 확장으로 만들었지만 개발자 모드 설치가 번거로워, 북마크 하나로 동작하는 북마클릿으로 바꿨다. 입력값은 서버에도 북마크에도 저장하지 않고, 「신고」 버튼은 누르지 않는다. 크롬 확장(`extension/`)은 선택 사항으로 남겼다.
+- **화면은 React + TypeScript**: 화면 7개가 입력 칸·도우미·미리보기 컴포넌트를 함께 쓰고, TypeScript로 API 응답과 서식 데이터 형식을 고정했다.
+- **3축 구조 (Spring 중계)**: 싱크인사이트 외부 도구 개발 가이드의 Frontend–Backend–Core 구조와 공통 응답 형식에 맞췄다. 자세한 규격 문서는 `syncinsight/README.md`, `API_SPEC.md`, `tool-manifest.json`.
+
+## 실행 방법 (Windows)
+
+준비물: Docker Desktop, Python 3.11 + Poetry 2.x, Java 17, Node.js 22, OpenAI API 키
+
+### 처음 한 번
+
+```bat
+:: 1) DB (처음 만들 때 db/ 폴더의 SQL이 번호 순서대로 자동 실행됨)
+cd Military_supporter
+docker compose up -d db
+
+:: 2) Core 라이브러리 (bge-m3 포함, 약 2GB)
+cd syncinsight\core
+py -3.11 -m poetry install --extras embed
+
+:: 3) Core 환경변수: syncinsight\core\.env 를 만들고 OPENAI_API_KEY, DATABASE_URL 입력
+::    항목과 형식은 syncinsight\ENV.template.md, syncinsight\core\README.md 4장
+
+:: 4) 지식베이스 적재 (첫 실행 때 bge-m3 모델을 내려받음, 조각 140개 안팎이면 정상)
+py -3.11 -m poetry run python -m app.tools.yebigun_helper.ingest.ingest_docs
+
+:: 5) 화면 라이브러리
+cd ..\frontend
+npm ci
+```
+
+### 켜기 (순서대로, 창마다 새 cmd)
+
+| 순서 | 폴더 | 명령 | 확인 |
+|---|---|---|---|
+| 0 | 저장소 루트 | `docker ps` (없으면 `docker compose up -d db`) | `yebigun-db`가 Up |
+| 1 | `syncinsight\core` | `py -3.11 -m poetry run uvicorn app.main:app --port 8010` | 「Application startup complete」 (검색 모델을 미리 불러와서 조금 걸림) |
+| 2 | `syncinsight\backend` | `gradlew.bat bootRun --console=plain` | 「Started YebigunHelperApplication」 |
+| 3 | `syncinsight\frontend` | `npm run dev:spring` | http://localhost:5174 |
+
+끄기는 반대 순서(화면 → Spring → Core, 각 창에서 Ctrl+C).
+
+- 「입력 항목을 불러오는 중…」에서 멈추면 DB가 꺼져 있는 것이다. DB만 켜면 되고 Core·Spring을 다시 켤 필요는 없다.
+- `npm ci`는 `package.json`·`package-lock.json`이 바뀌었을 때만, 화면 서버를 끈 상태에서 실행한다.
+- 축별 자세한 설명: `syncinsight/frontend/README.md`, `syncinsight/backend/README.md`, `syncinsight/core/README.md`
+
+## 테스트와 결과 (2026-11-29 기준)
+
+| 구분 | 명령 (폴더) | 결과 |
+|---|---|---|
+| 화면 | `npm run lint`, `npm test`, `npm run build` (`syncinsight\frontend`) | 테스트 49개 통과 |
+| Core | `py -3.11 -m poetry run pytest` (`syncinsight\core`, DB 필요) | 71개 통과 |
+| 중계 서버 | `gradlew.bat clean build` (`syncinsight\backend`) | CI에서 빌드 |
+| 서버 연동 | `syncinsight/TEST_RESULT.md` | 6/6 통과 |
+| 화면 점검표 | `docs/QA_CHECKLIST.md` | PC 23/23, 모바일 23/23 |
+| AI 평가 | `python scripts\run_eval.py` (`eval/README.md`) | 30문항 중 28개 통과 (실패 2개는 채점 문구 차이) |
+
+GitHub Actions(`.github/workflows`)가 PR마다 테스트와 빌드를 실행한다.
 
 ## 폴더 구조
 
 ```
 Military_supporter/
-├─ frontend/            React 화면 (정석희)                      ← Frontend 번들
-├─ backend/app/         FastAPI 서버: main.py, api/chat.py, api/codes.py (박현민) ← Backend 번들
-├─ core/                LLM·도구·적재                             ← Core 번들
-│  ├─ agent.py          에이전트 반복 코드 (LLM 호출은 이 파일에만)
-│  ├─ tools/            도구 함수 (find_military_code, calc_deadline, check_defer_reason, search_guide)
-│  ├─ ingest/           지식베이스 적재 스크립트
-│  ├─ embedding.py      bge-m3 벡터 변환 (적재·검색 공용)
-│  ├─ db.py, config.py  DB 연결, 환경변수
-├─ db/                  01 스키마 → 02 포털 코드 724개 → 03 규칙·서식·모드 (Docker가 자동 실행)
-├─ data/raw/            지식베이스 적재 대상 (공개 안내문 PDF·입력 안내 md)
-├─ data/reference/      포털 드롭박스 원본 JSON·CSV (DB 시드의 출처)
-├─ data/forms/          서식 원본 (개인사유서 PDF, PDF 생성 바탕용)
-├─ data/private/        개인정보가 담긴 자료 전용 (Git 제외)
-├─ scripts/             hello_openai.py, try_tools.py, try_agent.py
-├─ tests/               pytest 테스트
-└─ docs/API.md          프론트·백엔드 API 약속
+├─ syncinsight/            ★ 최종 버전 (3축)
+│  ├─ frontend/            React 화면 (정석희)
+│  ├─ backend/             Spring Boot 중계 서버 (박현민)
+│  ├─ core/                FastAPI Core: 에이전트·도구·지식베이스 적재 (박현민)
+│  └─ README.md, API_SPEC.md, tool-manifest.json, ENV.template.md, TEST_RESULT.md
+├─ db/                     01 스키마 → 02 포털 코드 → 03 규칙·서식·모드 … (Docker가 자동 실행)
+├─ data/raw/               지식베이스 원문 (공개 안내문 PDF·md)
+├─ data/reference/         포털 드롭박스 원본, 학과 훈련 일정 검토표 (DB 시드의 출처)
+├─ data/forms/             서식 원본
+├─ eval/, scripts/         AI 평가 문항·결과, 평가·점검 스크립트
+├─ extension/              포털 자동 입력 크롬 확장 (선택)
+├─ docs/                   API.md, SCREENS.md, QA_CHECKLIST.md, EXTENSION.md
+├─ frontend/, backend/, core/, tests/, requirements.txt
+│                          처음 만든 버전 (React + FastAPI 단일 서버, Python 3.12). syncinsight/core는 이 코드를 옮겨 경로만 바꾼 것
+└─ data/private/           개인정보가 담긴 자료 전용 (Git 제외)
 ```
 
-## 처음 실행하기 (Windows 명령 프롬프트 cmd)
+## 한계
 
-준비물: Docker Desktop(실행 중이어야 함), **Python 3.12** (3.14 이상은 일부 라이브러리 설치 실패), (프론트) Node.js 20 이상
-
-```bat
-cd C:\Users\seokhui\Military_supporter
-
-:: 1) 환경변수: .env가 이미 있음 (OPENAI_API_KEY 입력됨). 팀원은 .env.example을 복사해 만든다
-::    copy .env.example .env
-
-:: 2) DB 켜기 (처음 한 번 db/ 폴더의 SQL이 자동 실행됨)
-docker compose up -d db
-
-:: 3) 파이썬 3.12 가상환경과 라이브러리 (프롬프트 앞에 (.venv)가 보여야 함)
-py -3.12 -m venv .venv
-.venv\Scripts\activate.bat
-python --version
-pip install -r requirements.txt
-
-:: 4) 단계별 확인
-python scripts\try_tools.py          :: 도구 함수 + DB (크레딧 사용 안 함)
-python -m pytest -q                  :: 테스트 (크레딧 사용 안 함)
-python scripts\hello_openai.py       :: OpenAI 연결 (크레딧 소량 사용)
-
-:: 5) 지식베이스 적재 (처음 한 번 + 새 공지가 생길 때). 첫 실행 시 bge-m3 모델(약 2GB)을 내려받음
-python -m core.ingest.ingest_docs
-:: 적재 확인: 조각이 140개 안팎이면 정상 (0이면 가이드 챗봇이 안내문을 못 찾음)
-docker exec yebigun-db psql -U postgres -d yebigun -Atc "SELECT count(*) FROM kb_chunk"
-
-:: 6) 에이전트 대화 시험 / 서버 실행
-python scripts\try_agent.py PORTAL_REPORT
-uvicorn backend.app.main:app --reload
-```
-
-- PowerShell을 쓴다면 3)의 활성화 명령만 `.\.venv\Scripts\Activate.ps1`로 바꾼다. 실행 정책 오류가 나면 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`를 한 번 실행한다.
-- 새 창을 열 때마다 `.venv\Scripts\activate.bat`로 가상환경을 다시 켠다. 켜지 않으면 다른 파이썬으로 실행되어 "No module named ..." 오류가 난다.
-
-## 지금 되는 것 / 남은 것
-
-| 구분 | 상태 |
-|---|---|
-| DB 스키마·기초 데이터 (포털 코드, 연기 사유·증빙, 서식 항목, 검증 규칙, 에이전트 모드) | 완료 |
-| 도구: find_military_code, calc_deadline, check_defer_reason, search_guide | 완료 |
-| 에이전트 반복 코드, POST /api/chat, 코드·서식 조회 API | 완료 |
-| 지식베이스 적재 스크립트 (PDF·md) | 완료 (실행 필요) |
-| 도구: validate_form, lookup_schedule | 완료 |
-| API: 서식 검증, 연기(훈련 종류·사유·마감), 훈련 일정 | 완료 |
-| 학과·훈련 일정 데이터 (2024~2026 공지, `data/reference/훈련일정_검토.csv`) | 완료 |
-| 서식 PDF 출력·업로드 서식 읽기 | 브라우저에서 처리 (`fill_form_pdf`·`extract_form_text` 도구는 만들지 않음) |
-| LLM 평가 (`eval/`, `scripts/run_eval.py`) | 진행 중 (석희 15문항 남음) |
-| 프론트엔드 화면 | 진행 중 (정석희) |
-| 포털 자동 입력 크롬 확장, 배포 | 남음 |
+- 실제 충남대 포털은 복학 후 첫 신고 기간에만 열려, 자동 입력은 같은 구조로 만든 연습 화면으로 검증했다.
+- 앱에서 출력한 개인사유서 PDF는 서식 검증에 다시 올려도 읽지 못한다 (결함 D-01).
+- 학과 훈련 일정과 안내문은 공지가 바뀌면 `data/` 갱신과 지식베이스 재적재가 필요하다.
 
 ## 협업
 
-브랜치·PR·커밋 규칙은 [CONTRIBUTING.md](CONTRIBUTING.md)를 따른다. 프론트엔드는 정석희, 백엔드·도구·DB는 박현민 담당.
+브랜치·PR·커밋 규칙은 [CONTRIBUTING.md](CONTRIBUTING.md)를 따른다. 기능마다 브랜치를 만들고 PR로 머지했다. 프론트엔드는 정석희, 백엔드·도구·DB는 박현민 담당이며, 자료 수집·에이전트 설계·평가 문항·테스트는 함께 했다.
 
 ## 지켜야 할 것
 
-- `.env`(API 키)는 Git에 올리지 않는다 (`.gitignore`에 포함). 키는 서버에서만 쓰고 프론트엔드 코드에 넣지 않는다.
-- 학생 개인정보(이름·연락처·군번·입대/전역일·서식 입력값)는 DB에 저장하지 않는다. 개인정보가 담긴 캡처 등은 `data/private/`에만 둔다 (Git 제외).
-- 모델·지시문은 `agent_mode` 테이블에서 바꾼다. 다른 회사 모델로 바꿀 때는 `core/agent.py`만 고친다.
+- `.env`(API 키)는 Git에 올리지 않는다 (`.gitignore`에 포함). 키는 Core에서만 쓰고 화면 코드에 넣지 않는다.
+- 학생 개인정보(이름·연락처·군번·입대/전역일·서식 입력값)는 DB에 저장하지 않는다. 개인정보가 담긴 자료는 `data/private/`에만 둔다 (Git 제외).
+- 모델·지시문은 `agent_mode` 테이블에서 바꾼다.
